@@ -1,0 +1,2165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Spotlight Natural Juice — Sales & Stock Tracker</title>
+  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            berry: {
+              50: '#FFF8FA',
+              100: '#FCE4EC',
+              200: '#F8BBD0',
+              500: '#E91E63',
+              600: '#D81B60',
+              700: '#AD1457',
+              900: '#880E4F',
+            },
+            botanical: {
+              50: '#E8F5E9',
+              100: '#C8E6C9',
+              600: '#2E7D32',
+              700: '#1B5E20',
+            },
+            citrus: {
+              100: '#FEF3C7',
+              500: '#F59E0B',
+              600: '#D97706',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom scrollbar & mobile tap polish */
+    body {
+      background-color: #FFF8FA;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.95); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased pb-24 md:pb-12">
+
+  <!-- Toast / Notification Banner (Replaces alert()) -->
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none flex flex-col gap-2"></div>
+
+  <!-- Brand Header -->
+  <header class="bg-gradient-to-r from-[#880E4F] via-[#D81B60] to-[#AD1457] text-white shadow-lg sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div class="flex items-center gap-3">
+        <!-- Custom SVG Juice Cup Logo -->
+        <div class="w-11 h-11 rounded-2xl bg-white/95 p-1.5 shadow-md flex items-center justify-center shrink-0">
+          <svg viewBox="0 0 48 48" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M27 14L33 6L37 8" stroke="#2E7D32" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M13 18H35L32 41C31.8 42.7 30.4 44 28.7 44H19.3C17.6 44 16.2 42.7 16 41L13 18Z" fill="#F59E0B" stroke="#2E7D32" stroke-width="2.5"/>
+            <path d="M11 18C11 14.5 16.8 12 24 12C31.2 12 37 14.5 37 18H11Z" fill="#FFF8FA" stroke="#2E7D32" stroke-width="2.5"/>
+            <path d="M24 10C24 10 20 5 15 7C17 11 22 11 24 10Z" fill="#2E7D32"/>
+            <path d="M25 10C25 10 29 4 34 6C32 10 27 11 25 10Z" fill="#D81B60"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="font-display font-extrabold text-base sm:text-lg tracking-tight leading-tight">
+              Spotlight Natural Juice — Sales & Stock Tracker
+            </h1>
+          </div>
+          <p class="text-xs text-pink-100 font-medium mt-0.5">
+            Tema Community 22 • 100% Organic • 350ML
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between sm:justify-end gap-2 text-xs">
+        <span class="hidden lg:inline-block bg-white/15 backdrop-blur-sm px-2.5 py-1 rounded-full font-medium text-pink-50 border border-white/20">
+          📞 0597282339 • @TILDA MERYA
+        </span>
+
+        <!-- Live Cloud Sync Status Badge & Trigger -->
+        <button onclick="openCloudModal()" id="cloud-status-btn" class="bg-white/15 hover:bg-white/25 active:scale-95 transition backdrop-blur-sm px-2.5 py-1.5 rounded-xl font-semibold text-white border border-white/25 flex items-center gap-1.5 cursor-pointer">
+          <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-amber-300"></span>
+          <span id="cloud-status-text">Local Only</span>
+        </button>
+
+        <!-- Manual Sync Now Button -->
+        <button onclick="manualSyncNow()" id="sync-now-btn" title="Pull & Sync Latest Cloud Data" class="hidden bg-white/15 hover:bg-white/25 active:scale-95 transition p-1.5 rounded-xl border border-white/25 text-white cursor-pointer">
+          <svg id="sync-now-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+        </button>
+
+        <button onclick="openReportModal()" class="bg-[#2E7D32] hover:bg-[#1B5E20] active:scale-95 transition text-white font-semibold px-3 py-1.5 rounded-xl shadow-sm flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+          <span>Report</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Desktop / Tablet Top Navigation Bar -->
+    <nav class="hidden md:block bg-white/95 text-slate-700 border-b border-pink-100">
+      <div class="max-w-6xl mx-auto px-4 flex items-center justify-between">
+        <div class="flex space-x-2 py-2" id="desktop-nav">
+          <button data-tab="pos" class="nav-btn active px-4 py-2 rounded-xl font-semibold text-sm flex items-center gap-2 transition cursor-pointer">
+            <span>🛒</span> Quick POS / Log Sale
+          </button>
+          <button data-tab="dashboard" class="nav-btn px-4 py-2 rounded-xl font-semibold text-sm flex items-center gap-2 transition cursor-pointer">
+            <span>📊</span> Sales Dashboard
+          </button>
+          <button data-tab="inventory" class="nav-btn px-4 py-2 rounded-xl font-semibold text-sm flex items-center gap-2 transition cursor-pointer">
+            <span>📦</span> Stock & Prices
+            <span id="low-stock-badge-desktop" class="hidden bg-amber-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">0</span>
+          </button>
+          <button data-tab="expenses" class="nav-btn px-4 py-2 rounded-xl font-semibold text-sm flex items-center gap-2 transition cursor-pointer">
+            <span>🧾</span> Expenses & Profit
+          </button>
+        </div>
+        <div class="text-xs text-slate-500 font-medium" id="current-date-display"></div>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="max-w-6xl mx-auto px-3 sm:px-4 pt-4">
+
+    <!-- ==================== TAB 1: QUICK POS / LOG SALE ==================== -->
+    <section id="tab-pos" class="tab-section">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        
+        <!-- Left Column: Product Grid -->
+        <div class="lg:col-span-7 space-y-3">
+          <!-- Search & Category Filter Pills -->
+          <div class="bg-white p-3 rounded-2xl shadow-sm border border-pink-100 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="relative flex-1">
+                <input type="text" id="pos-search" placeholder="Search flavor (e.g., Sobolo, Pineapple, Ginger)..." 
+                  class="w-full pl-9 pr-3 py-2 text-sm bg-berry-50 border border-pink-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-berry-600" />
+                <svg class="w-4 h-4 text-berry-600 absolute left-3 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"/></svg>
+              </div>
+              <button onclick="switchTab('inventory')" class="text-xs font-semibold text-botanical-600 bg-botanical-50 hover:bg-botanical-100 px-3 py-2 rounded-xl whitespace-nowrap transition cursor-pointer">
+                + Restock
+              </button>
+            </div>
+
+            <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5" id="pos-filter-pills">
+              <button data-cat="All" class="cat-pill active px-3 py-1 rounded-full text-xs font-semibold bg-berry-600 text-white cursor-pointer">All (11)</button>
+              <button data-cat="Sobolo" class="cat-pill px-3 py-1 rounded-full text-xs font-semibold bg-pink-50 text-berry-700 hover:bg-pink-100 cursor-pointer">Sobolo</button>
+              <button data-cat="Pineapple" class="cat-pill px-3 py-1 rounded-full text-xs font-semibold bg-pink-50 text-berry-700 hover:bg-pink-100 cursor-pointer">Pineapple Blends</button>
+              <button data-cat="Mango" class="cat-pill px-3 py-1 rounded-full text-xs font-semibold bg-pink-50 text-berry-700 hover:bg-pink-100 cursor-pointer">Mango Blends</button>
+            </div>
+          </div>
+
+          <!-- Product Cards Grid -->
+          <div id="pos-product-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <!-- Dynamically populated by JS -->
+          </div>
+        </div>
+
+        <!-- Right Column: Current Order Cart -->
+        <div class="lg:col-span-5 bg-white rounded-2xl shadow-md border border-pink-100 p-4 lg:sticky lg:top-28">
+          <div class="flex items-center justify-between border-b border-pink-100 pb-3 mb-3">
+            <div class="flex items-center gap-2">
+              <span class="w-8 h-8 rounded-xl bg-berry-100 text-berry-600 flex items-center justify-center font-bold">🛒</span>
+              <div>
+                <h2 class="font-display font-bold text-base text-slate-900">Current Order</h2>
+                <p class="text-[11px] text-slate-500">Tap flavors on left to add</p>
+              </div>
+            </div>
+            <button onclick="clearCart()" id="clear-cart-btn" class="text-xs font-semibold text-rose-600 hover:bg-rose-50 px-2.5 py-1 rounded-lg transition hidden cursor-pointer">
+              Clear All
+            </button>
+          </div>
+
+          <!-- Cart Items List -->
+          <div id="cart-items-container" class="space-y-2 max-h-64 overflow-y-auto pr-1 mb-4">
+            <div class="text-center py-8 text-slate-400">
+              <p class="text-3xl mb-1">🧃</p>
+              <p class="text-sm font-medium">No bottles selected yet</p>
+              <p class="text-xs">Tap any juice card to start a sale</p>
+            </div>
+          </div>
+
+          <!-- Checkout Details -->
+          <div class="space-y-3 border-t border-pink-100 pt-3">
+            <!-- Payment Method Selector -->
+            <div>
+              <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Payment Method</label>
+              <div class="grid grid-cols-3 gap-2" id="payment-method-group">
+                <button type="button" data-method="Cash" class="pay-btn active py-2.5 px-2 rounded-xl border-2 border-botanical-600 bg-botanical-50 text-botanical-700 font-bold text-xs flex flex-col items-center gap-0.5 transition cursor-pointer">
+                  <span>💵 Cash</span>
+                </button>
+                <button type="button" data-method="MoMo" class="pay-btn py-2.5 px-2 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-bold text-xs flex flex-col items-center gap-0.5 transition cursor-pointer">
+                  <span>📱 MoMo</span>
+                </button>
+                <button type="button" data-method="Credit" class="pay-btn py-2.5 px-2 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-bold text-xs flex flex-col items-center gap-0.5 transition cursor-pointer">
+                  <span>⏳ Credit</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Customer Name / Quick Tags -->
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-xs font-bold text-slate-600 uppercase tracking-wider">Customer / Note</label>
+                <div class="flex gap-1">
+                  <button type="button" onclick="setQuickNote('Walk-in')" class="text-[10px] bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-0.5 rounded-md font-medium cursor-pointer">Walk-in</button>
+                  <button type="button" onclick="setQuickNote('TikTok Order')" class="text-[10px] bg-pink-50 hover:bg-pink-100 text-berry-700 px-2 py-0.5 rounded-md font-medium cursor-pointer">TikTok</button>
+                  <button type="button" onclick="setQuickNote('Wholesale')" class="text-[10px] bg-amber-50 hover:bg-amber-100 text-amber-700 px-2 py-0.5 rounded-md font-medium cursor-pointer">Wholesale</button>
+                </div>
+              </div>
+              <input type="text" id="customer-note" placeholder="e.g., Walk-in, Kwame, TikTok Order..." 
+                class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-berry-600" />
+            </div>
+
+            <!-- Total & Complete Sale CTA -->
+            <div class="bg-berry-50 rounded-2xl p-3.5 border border-pink-200">
+              <div class="flex items-center justify-between text-xs text-slate-600 mb-1">
+                <span>Total Items:</span>
+                <span id="cart-total-qty" class="font-bold text-slate-800">0 units</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="font-display font-bold text-slate-800">Total Amount:</span>
+                <span id="cart-total-price" class="font-display font-extrabold text-2xl text-berry-600">GH₵ 0.00</span>
+              </div>
+            </div>
+
+            <button onclick="completeSale()" id="complete-sale-btn" class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-[#2E7D32] to-[#1B5E20] hover:from-[#1B5E20] hover:to-[#144718] active:scale-[0.99] text-white font-display font-bold text-base shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
+              <span>✅ Complete Sale & Deduct Stock</span>
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: SALES DASHBOARD ==================== -->
+    <section id="tab-dashboard" class="tab-section hidden space-y-4">
+      <!-- Period Filter & Quick Export Bar -->
+      <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-pink-100 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-1.5 bg-berry-50 p-1 rounded-xl border border-pink-100" id="period-filter-group">
+          <button data-period="today" class="period-btn active px-3 py-1.5 rounded-lg text-xs font-bold bg-berry-600 text-white shadow-sm cursor-pointer">Today</button>
+          <button data-period="week" class="period-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-berry-700 cursor-pointer">This Week</button>
+          <button data-period="all" class="period-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-berry-700 cursor-pointer">All Time</button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button onclick="openReportModal()" class="px-3 py-2 rounded-xl bg-[#25D366] hover:bg-[#1EBE5D] text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition cursor-pointer">
+            <span>📲 WhatsApp Summary</span>
+          </button>
+          <button onclick="exportSalesCSV()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition cursor-pointer">
+            <span>📥 Export CSV</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Summary Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-pink-100">
+          <p class="text-xs font-semibold text-slate-500 uppercase">Total Revenue</p>
+          <p id="kpi-revenue" class="font-display font-extrabold text-xl sm:text-2xl text-berry-600 mt-1">GH₵ 0.00</p>
+          <p id="kpi-orders-count" class="text-xs text-slate-500 mt-1">0 completed orders</p>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-pink-100">
+          <p class="text-xs font-semibold text-slate-500 uppercase">Units Sold</p>
+          <p id="kpi-units" class="font-display font-extrabold text-xl sm:text-2xl text-botanical-600 mt-1">0</p>
+          <p class="text-xs text-slate-500 mt-1">350ml Bottles & Pouches</p>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-pink-100">
+          <p class="text-xs font-semibold text-slate-500 uppercase">Net Profit (After Exp.)</p>
+          <p id="kpi-profit" class="font-display font-extrabold text-xl sm:text-2xl text-slate-900 mt-1">GH₵ 0.00</p>
+          <p id="kpi-expenses-sub" class="text-xs text-slate-500 mt-1">Expenses: GH₵ 0.00</p>
+        </div>
+
+        <div class="bg-gradient-to-br from-amber-50 to-orange-50 p-4 rounded-2xl shadow-sm border border-amber-200">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-bold text-amber-800 uppercase">🏆 Best Seller</p>
+          </div>
+          <p id="kpi-bestseller" class="font-display font-extrabold text-base sm:text-lg text-amber-900 mt-1 truncate">No sales yet</p>
+          <p id="kpi-bestseller-qty" class="text-xs text-amber-700 mt-1">0 units sold</p>
+        </div>
+      </div>
+
+      <!-- Payment Breakdown & Flavor Performance -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Payment Breakdown -->
+        <div class="lg:col-span-5 bg-white p-4 rounded-2xl shadow-sm border border-pink-100 space-y-3">
+          <h3 class="font-display font-bold text-sm text-slate-800 uppercase tracking-wider">Payment Breakdown</h3>
+          <div class="space-y-2.5">
+            <div class="p-3 rounded-xl bg-botanical-50 border border-botanical-100 flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="text-lg">💵</span>
+                <div>
+                  <p class="text-sm font-bold text-botanical-700">Cash Payments</p>
+                  <p id="pay-cash-count" class="text-[11px] text-botanical-600">0 orders</p>
+                </div>
+              </div>
+              <p id="pay-cash-total" class="font-display font-extrabold text-base text-botanical-700">GH₵ 0.00</p>
+            </div>
+
+            <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="text-lg">📱</span>
+                <div>
+                  <p class="text-sm font-bold text-amber-800">Mobile Money (MoMo)</p>
+                  <p id="pay-momo-count" class="text-[11px] text-amber-700">0 orders</p>
+                </div>
+              </div>
+              <p id="pay-momo-total" class="font-display font-extrabold text-base text-amber-800">GH₵ 0.00</p>
+            </div>
+
+            <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="text-lg">⏳</span>
+                <div>
+                  <p class="text-sm font-bold text-rose-800">Credit / Pending</p>
+                  <p id="pay-credit-count" class="text-[11px] text-rose-700">0 orders (Tap below to settle)</p>
+                </div>
+              </div>
+              <p id="pay-credit-total" class="font-display font-extrabold text-base text-rose-800">GH₵ 0.00</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Flavor Sales Ranking -->
+        <div class="lg:col-span-7 bg-white p-4 rounded-2xl shadow-sm border border-pink-100">
+          <h3 class="font-display font-bold text-sm text-slate-800 uppercase tracking-wider mb-3">Sales by Flavor & Packaging</h3>
+          <div id="flavor-ranking-list" class="space-y-2.5 max-h-64 overflow-y-auto pr-1">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Transaction History Log -->
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-pink-100">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-display font-bold text-base text-slate-900">Recent Transactions</h3>
+          <span id="tx-history-count" class="text-xs font-semibold text-slate-500">0 records</span>
+        </div>
+        <div id="transactions-list" class="space-y-2.5">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: STOCK & PRICE MANAGER ==================== -->
+    <section id="tab-inventory" class="tab-section hidden space-y-4">
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-pink-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 class="font-display font-bold text-lg text-slate-900">Inventory & Pricing Manager</h2>
+          <p class="text-xs text-slate-500">Update bottle counts after production batches or adjust GH₵ unit prices.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="openAddProductModal()" class="px-3.5 py-2 rounded-xl bg-berry-600 hover:bg-berry-700 text-white text-xs font-bold shadow-sm transition cursor-pointer">
+            + Add New Flavor / Size
+          </button>
+          <button onclick="openResetModal()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer">
+            Reset / Demo Data
+          </button>
+        </div>
+      </div>
+
+      <!-- Inventory Summary Banner -->
+      <div class="grid grid-cols-3 gap-2.5">
+        <div class="bg-white p-3 rounded-2xl border border-pink-100 text-center">
+          <p class="text-[11px] font-semibold text-slate-500 uppercase">Total Stock</p>
+          <p id="inv-total-bottles" class="font-display font-extrabold text-lg sm:text-xl text-botanical-600 mt-0.5">0</p>
+        </div>
+        <div class="bg-white p-3 rounded-2xl border border-pink-100 text-center">
+          <p class="text-[11px] font-semibold text-slate-500 uppercase">Stock Value</p>
+          <p id="inv-total-value" class="font-display font-extrabold text-lg sm:text-xl text-berry-600 mt-0.5">GH₵ 0</p>
+        </div>
+        <div class="bg-white p-3 rounded-2xl border border-pink-100 text-center">
+          <p class="text-[11px] font-semibold text-slate-500 uppercase">Low Stock (&le;5)</p>
+          <p id="inv-low-count" class="font-display font-extrabold text-lg sm:text-xl text-amber-600 mt-0.5">0</p>
+        </div>
+      </div>
+
+      <!-- Product Stock Cards -->
+      <div id="inventory-list" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: PRODUCTION & EXPENSES ==================== -->
+    <section id="tab-expenses" class="tab-section hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <!-- Log Expense Form -->
+        <div class="lg:col-span-5 bg-white p-4 rounded-2xl shadow-sm border border-pink-100 space-y-3">
+          <h2 class="font-display font-bold text-base text-slate-900">Log Production / Operating Expense</h2>
+          <p class="text-xs text-slate-500">Track ingredients, bottles, labels, and ice to calculate true net profit.</p>
+
+          <form id="expense-form" onsubmit="addExpense(event)" class="space-y-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Expense Category</label>
+              <select id="exp-category" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-berry-600">
+                <option value="Fresh Fruits (Pineapple, Mango, Watermelon)">🍍 Fresh Fruits (Pineapple, Mango, Watermelon)</option>
+                <option value="Sobolo Leaves, Ginger & Spices">🌺 Sobolo Leaves, Ginger & Spices</option>
+                <option value="Bottles, Pouches & Caps">🧴 Bottles, Pouches & Caps</option>
+                <option value="Sticker Labels & Packaging">🏷️ Sticker Labels & Packaging</option>
+                <option value="Ice, Cold Storage & Electricity">❄️ Ice, Cold Storage & Electricity</option>
+                <option value="Delivery & Transport">🛵 Delivery & Transport</option>
+                <option value="Other Expense">📦 Other Expense</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Item Description / Note</label>
+              <input type="text" id="exp-note" required placeholder="e.g., 15 Sugar Pineapples + Fresh Ginger" 
+                class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-berry-600" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Amount Spent (GH₵)</label>
+              <input type="number" id="exp-amount" step="0.01" min="0.1" required placeholder="0.00" 
+                class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-berry-600 font-bold" />
+            </div>
+
+            <button type="submit" class="w-full py-3 rounded-xl bg-berry-600 hover:bg-berry-700 text-white font-bold text-sm shadow-sm transition cursor-pointer">
+              + Record Expense
+            </button>
+          </form>
+        </div>
+
+        <!-- Expense History & Net Profit Overview -->
+        <div class="lg:col-span-7 space-y-3">
+          <div class="bg-white p-4 rounded-2xl shadow-sm border border-pink-100 grid grid-cols-3 gap-2 text-center">
+            <div>
+              <p class="text-[11px] font-semibold text-slate-500 uppercase">Today's Sales</p>
+              <p id="exp-today-rev" class="font-display font-extrabold text-base sm:text-lg text-botanical-600">GH₵ 0.00</p>
+            </div>
+            <div>
+              <p class="text-[11px] font-semibold text-slate-500 uppercase">Today's Expenses</p>
+              <p id="exp-today-cost" class="font-display font-extrabold text-base sm:text-lg text-rose-600">GH₵ 0.00</p>
+            </div>
+            <div>
+              <p class="text-[11px] font-semibold text-slate-500 uppercase">Today's Net Profit</p>
+              <p id="exp-today-net" class="font-display font-extrabold text-base sm:text-lg text-slate-900">GH₵ 0.00</p>
+            </div>
+          </div>
+
+          <div class="bg-white p-4 rounded-2xl shadow-sm border border-pink-100">
+            <h3 class="font-display font-bold text-sm text-slate-800 uppercase tracking-wider mb-3">Logged Expenses</h3>
+            <div id="expenses-list" class="space-y-2 max-h-96 overflow-y-auto pr-1">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Bottom Navigation Bar -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-pink-100 shadow-[0_-4px_15px_rgba(0,0,0,0.05)] z-30">
+    <div class="grid grid-cols-4 h-16" id="mobile-nav">
+      <button data-tab="pos" class="mob-nav-btn active flex flex-col items-center justify-center gap-0.5 text-berry-600 font-bold text-[11px]">
+        <span class="text-lg">🛒</span>
+        <span>POS Sale</span>
+      </button>
+      <button data-tab="dashboard" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium text-[11px]">
+        <span class="text-lg">📊</span>
+        <span>Dashboard</span>
+      </button>
+      <button data-tab="inventory" class="mob-nav-btn relative flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium text-[11px]">
+        <span class="text-lg">📦</span>
+        <span>Stock/Price</span>
+        <span id="low-stock-badge-mobile" class="hidden absolute top-1.5 right-4 bg-amber-500 text-white text-[9px] font-bold px-1.5 py-0.2 rounded-full">0</span>
+      </button>
+      <button data-tab="expenses" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium text-[11px]">
+        <span class="text-lg">🧾</span>
+        <span>Expenses</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- 1. WhatsApp & Daily Report Modal -->
+  <div id="report-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-5 shadow-2xl animate-pop space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="font-display font-extrabold text-lg text-slate-900">Daily Business Summary</h3>
+          <p class="text-xs text-slate-500">Ready to share via WhatsApp or copy</p>
+        </div>
+        <button onclick="closeModal('report-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold cursor-pointer">✕</button>
+      </div>
+
+      <textarea id="whatsapp-report-text" rows="11" readonly 
+        class="w-full p-3 text-xs font-mono bg-berry-50 border border-pink-200 rounded-2xl text-slate-800 focus:outline-none"></textarea>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <button onclick="copyReportText()" class="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer">
+          <span>📋 Copy Summary</span>
+        </button>
+        <button onclick="shareToWhatsApp()" class="py-3 px-4 rounded-xl bg-[#25D366] hover:bg-[#1EBE5D] text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer">
+          <span>📲 Open WhatsApp</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Add New Flavor / Product Modal -->
+  <div id="add-product-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl animate-pop space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="font-display font-extrabold text-lg text-slate-900">Add New Juice Flavor / Size</h3>
+        <button onclick="closeModal('add-product-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold cursor-pointer">✕</button>
+      </div>
+
+      <form onsubmit="saveNewProduct(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Product Name & Packaging</label>
+          <input type="text" id="new-prod-name" required placeholder="e.g., Beetroot Pineapple (350ml)" 
+            class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-berry-600" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Ingredients (as on label)</label>
+          <input type="text" id="new-prod-ingredients" required placeholder="e.g., Beetroot, Pineapple, Ginger" 
+            class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-berry-600" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Unit Price (GH₵)</label>
+            <input type="number" id="new-prod-price" step="0.5" min="1" value="15.00" required 
+              class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Initial Stock Qty</label>
+            <input type="number" id="new-prod-stock" min="0" value="20" required 
+              class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl font-bold" />
+          </div>
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-berry-600 hover:bg-berry-700 text-white font-bold text-sm shadow-sm cursor-pointer">
+          Save Product to Catalog
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. Custom Restock Modal -->
+  <div id="restock-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl animate-pop space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="font-display font-extrabold text-base text-slate-900" id="restock-modal-title">Add Production Batch</h3>
+        <button onclick="closeModal('restock-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold cursor-pointer">✕</button>
+      </div>
+      <form onsubmit="submitCustomRestock(event)" class="space-y-3">
+        <input type="hidden" id="restock-prod-id" />
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Number of Bottles/Pouches Produced</label>
+          <input type="number" id="restock-qty-input" min="1" value="15" required 
+            class="w-full px-3 py-2.5 text-lg font-extrabold text-center bg-botanical-50 border border-botanical-200 rounded-xl text-botanical-700" />
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-botanical-600 hover:bg-botanical-700 text-white font-bold text-sm cursor-pointer">
+          + Add to Current Stock
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 4. Reset / Demo Data Confirmation Modal (Replaces confirm()) -->
+  <div id="reset-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl animate-pop space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="font-display font-extrabold text-lg text-slate-900">Data Management</h3>
+        <button onclick="closeModal('reset-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold cursor-pointer">✕</button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        Choose whether to load realistic sample sales & stock for demonstration, or clear all sales/expenses to start fresh for Spotlight Natural Juice.
+      </p>
+      <div class="space-y-2">
+        <button onclick="loadSampleData()" class="w-full py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs cursor-pointer">
+          ✨ Load Sample Demo Sales & Stock
+        </button>
+        <button onclick="factoryResetData()" class="w-full py-3 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs cursor-pointer">
+          🗑️ Clear Sales History & Reset Stock to 20 Each
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. JSONBin Cloud Sync Settings & Magic Link Modal -->
+  <div id="cloud-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-5 shadow-2xl animate-pop space-y-4 my-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-2xl bg-botanical-50 text-botanical-700 flex items-center justify-center text-lg">☁️</div>
+          <div>
+            <h3 class="font-display font-extrabold text-base sm:text-lg text-slate-900">JSONBin Live Cloud Sync</h3>
+            <p class="text-[11px] text-slate-500">Sync sales & stock live between Ghana & Bahrain</p>
+          </div>
+        </div>
+        <button onclick="closeModal('cloud-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold cursor-pointer">✕</button>
+      </div>
+
+      <!-- Connection Status Banner -->
+      <div id="cloud-modal-status-box" class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-center justify-between gap-2">
+        <div>
+          <p class="font-bold" id="cloud-modal-status-title">Not Connected Yet</p>
+          <p class="text-[11px] opacity-85" id="cloud-modal-status-sub">Paste your JSONBin API Key below to auto-create a cloud bin.</p>
+        </div>
+        <span id="cloud-last-sync-time" class="text-[10px] font-mono bg-white/80 px-2 py-1 rounded-lg shrink-0">Offline</span>
+      </div>
+
+      <!-- API Key & Bin ID Form -->
+      <div class="space-y-3">
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-xs font-bold text-slate-700">JSONBin API Key (X-Master-Key or X-Access-Key)</label>
+            <a href="https://jsonbin.io/app/app/api-keys" target="_blank" rel="noopener" class="text-[11px] font-semibold text-berry-600 hover:underline">Get Free Key ↗</a>
+          </div>
+          <input type="password" id="cloud-api-key" placeholder="$2a$10$..." 
+            class="w-full px-3 py-2 text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-berry-600" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Bin ID (Auto-filled when creating a new bin)</label>
+          <input type="text" id="cloud-bin-id" placeholder="e.g., 6745a9b2e41b4d34e459..." 
+            class="w-full px-3 py-2 text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-berry-600" />
+        </div>
+
+        <!-- Primary Setup Actions -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+          <button type="button" onclick="createNewCloudBin()" id="create-bin-btn" class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#880E4F] to-[#D81B60] hover:opacity-95 text-white font-bold text-xs shadow-sm flex items-center justify-center gap-1.5 cursor-pointer">
+            <span>✨ Create & Connect New Bin</span>
+          </button>
+          <button type="button" onclick="connectExistingBin()" class="py-2.5 px-3 rounded-xl bg-botanical-600 hover:bg-botanical-700 text-white font-bold text-xs shadow-sm flex items-center justify-center gap-1.5 cursor-pointer">
+            <span>🔗 Save & Sync Existing Bin</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Live Auto-Refresh Toggle (For Remote Monitoring from Bahrain) -->
+      <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+        <div>
+          <p class="text-xs font-bold text-slate-800">📡 Live Monitor Auto-Refresh (20s)</p>
+          <p class="text-[11px] text-slate-500">Automatically pull new sales every 20 seconds while open</p>
+        </div>
+        <label class="relative inline-flex items-center cursor-pointer shrink-0">
+          <input type="checkbox" id="cloud-auto-poll-toggle" onchange="toggleAutoPoll(this.checked)" class="sr-only peer">
+          <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-botanical-600"></div>
+        </label>
+      </div>
+
+      <!-- One-Tap Magic Setup Link for Matilda's Phone -->
+      <div id="magic-link-section" class="hidden p-3.5 rounded-2xl bg-botanical-50 border border-botanical-200 space-y-2.5">
+        <div>
+          <p class="text-xs font-bold text-botanical-800">📲 Setup Matilda's Phone in 1 Tap</p>
+          <p class="text-[11px] text-botanical-700 leading-relaxed">
+            Send this magic link to Matilda on WhatsApp. When she taps it on her phone, her tracker will automatically connect to this exact same live cloud bin!
+          </p>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="copyMagicSetupLink()" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer">
+            <span>📋 Copy Magic Link</span>
+          </button>
+          <button type="button" onclick="sendMagicLinkWhatsApp()" class="py-2.5 px-3 rounded-xl bg-[#25D366] hover:bg-[#1EBE5D] text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer">
+            <span>📲 Send on WhatsApp</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Disconnect / Force Pull Footer -->
+      <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
+        <button type="button" onclick="disconnectCloud()" class="text-rose-600 hover:underline font-semibold cursor-pointer">
+          Disconnect Cloud
+        </button>
+        <button type="button" onclick="pullFromCloud(true)" class="text-botanical-700 hover:underline font-bold cursor-pointer">
+          ⬇️ Force Pull Cloud Data
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== APPLICATION LOGIC ==================== -->
+  <script>
+    // Storage Keys
+    const STORAGE_KEYS = {
+      PRODUCTS: 'snj_products_v1',
+      SALES: 'snj_sales_v1',
+      EXPENSES: 'snj_expenses_v1',
+      LAST_UPDATED: 'snj_last_updated_v1',
+      CLOUD_CONFIG: 'snj_cloud_config_v1'
+    };
+
+    const JSONBIN_BASE_URL = 'https://api.jsonbin.io/v3/b';
+
+    // Pre-loaded 11 Flavor & Packaging Options from Spotlight Natural Juice Labels
+    const DEFAULT_PRODUCTS = [
+      { id: 'sobolo-pouch', name: 'Sobolo (350ml Spout Pouch)', category: 'Sobolo', ingredients: 'Sobolo (Hibiscus)', price: 15.00, stock: 24, color: '#880E4F', icon: '🧃' },
+      { id: 'sobolo-round', name: 'Sobolo (350ml Round Bottle)', category: 'Sobolo', ingredients: 'Sobolo (Hibiscus)', price: 15.00, stock: 20, color: '#AD1457', icon: '🍾' },
+      { id: 'sobolo-heart', name: 'Sobolo (350ml Heart Bottle)', category: 'Sobolo', ingredients: 'Sobolo (Hibiscus)', price: 18.00, stock: 15, color: '#D81B60', icon: '❤️' },
+      { id: 'mango-ginger', name: 'Mango Ginger (350ml)', category: 'Mango', ingredients: 'Mango, Ginger', price: 15.00, stock: 18, color: '#F59E0B', icon: '🥭' },
+      { id: 'pineapple-juice', name: 'Pineapple Juice (350ml)', category: 'Pineapple', ingredients: '100% Pineapple', price: 15.00, stock: 22, color: '#EAB308', icon: '🍍' },
+      { id: 'pineapple-ginger', name: 'Pineapple Ginger (350ml)', category: 'Pineapple', ingredients: 'Pineapple, Ginger', price: 15.00, stock: 19, color: '#D97706', icon: '🫚' },
+      { id: 'orange-pineapple', name: 'Orange Pineapple (350ml)', category: 'Pineapple', ingredients: 'Orange, Pineapple', price: 15.00, stock: 16, color: '#EA580C', icon: '🍊' },
+      { id: 'passion-pineapple', name: 'Passion Pineapple (350ml)', category: 'Pineapple', ingredients: 'Passion Fruit, Pineapple', price: 15.00, stock: 14, color: '#C2410C', icon: '🍹' },
+      { id: 'mango-pineapple', name: 'Mango Pineapple (350ml)', category: 'Mango', ingredients: 'Mango, Pineapple', price: 15.00, stock: 17, color: '#F59E0B', icon: '🥭' },
+      { id: 'pineapple-mint', name: 'Pineapple Mint (350ml)', category: 'Pineapple', ingredients: 'Pineapple, Fresh Mint', price: 15.00, stock: 12, color: '#2E7D32', icon: '🌿' },
+      { id: 'watermelon-pineapple', name: 'Watermelon Pineapple (350ml)', category: 'Pineapple', ingredients: 'Watermelon, Pineapple', price: 15.00, stock: 15, color: '#E11D48', icon: '🍉' }
+    ];
+
+    // Application State
+    let products = [];
+    let sales = [];
+    let expenses = [];
+    let cart = []; // [{ productId, qty }]
+    let selectedPaymentMethod = 'Cash';
+    let posCategoryFilter = 'All';
+    let dashboardPeriod = 'today';
+
+    // Cloud Sync State
+    let cloudConfig = {
+      apiKey: '',
+      binId: '',
+      autoPoll: false,
+      lastSyncedAt: null
+    };
+    let localLastUpdated = null;
+    let isSyncing = false;
+    let autoPollTimer = null;
+
+    // Initialize App on Load
+    window.addEventListener('DOMContentLoaded', async () => {
+      checkMagicHashConfig();
+      loadFromStorage();
+      updateHeaderDate();
+      setupEventListeners();
+      updateCloudStatusUI('idle');
+      renderAll();
+
+      // Auto-pull latest cloud state on startup if configured
+      if (isCloudConfigured()) {
+        await pullFromCloud(false);
+        if (cloudConfig.autoPoll) {
+          startAutoPoll();
+        }
+      }
+    });
+
+    // Check if opened via a Magic Setup Link (#bin=...&key=...)
+    function checkMagicHashConfig() {
+      try {
+        const hash = window.location.hash;
+        if (!hash || !hash.includes('bin=') || !hash.includes('key=')) return;
+
+        const params = new URLSearchParams(hash.replace(/^#/, ''));
+        const binId = params.get('bin')?.trim();
+        const apiKey = decodeURIComponent(params.get('key') || '').trim();
+
+        if (binId && apiKey) {
+          const existing = JSON.parse(localStorage.getItem(STORAGE_KEYS.CLOUD_CONFIG) || '{}');
+          const updatedConfig = {
+            apiKey,
+            binId,
+            autoPoll: existing.autoPoll || false,
+            lastSyncedAt: null
+          };
+          localStorage.setItem(STORAGE_KEYS.CLOUD_CONFIG, JSON.stringify(updatedConfig));
+
+          // Strip sensitive credentials from URL bar cleanly
+          history.replaceState(null, '', window.location.pathname + window.location.search);
+          setTimeout(() => showToast('☁️ Cloud Sync auto-configured from magic link!', 'success'), 400);
+        }
+      } catch (err) {
+        console.error('Magic link parse error:', err);
+      }
+    }
+
+    function loadFromStorage() {
+      try {
+        const savedProducts = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
+        const savedSales = localStorage.getItem(STORAGE_KEYS.SALES);
+        const savedExpenses = localStorage.getItem(STORAGE_KEYS.EXPENSES);
+        const savedTimestamp = localStorage.getItem(STORAGE_KEYS.LAST_UPDATED);
+        const savedCloud = localStorage.getItem(STORAGE_KEYS.CLOUD_CONFIG);
+
+        products = savedProducts ? JSON.parse(savedProducts) : JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+        sales = savedSales ? JSON.parse(savedSales) : [];
+        expenses = savedExpenses ? JSON.parse(savedExpenses) : [];
+        localLastUpdated = savedTimestamp || null;
+
+        if (savedCloud) {
+          cloudConfig = { ...cloudConfig, ...JSON.parse(savedCloud) };
+        }
+
+        if (!savedProducts) {
+          localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(products));
+        }
+      } catch (e) {
+        console.error('Storage error:', e);
+        products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+      }
+    }
+
+    function saveCloudConfig() {
+      localStorage.setItem(STORAGE_KEYS.CLOUD_CONFIG, JSON.stringify(cloudConfig));
+    }
+
+    function touchLocalTimestamp() {
+      localLastUpdated = new Date().toISOString();
+      localStorage.setItem(STORAGE_KEYS.LAST_UPDATED, localLastUpdated);
+    }
+
+    function saveProducts(sync = true) {
+      localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(products));
+      if (sync) {
+        touchLocalTimestamp();
+        pushToCloud();
+      }
+    }
+
+    function saveSales(sync = true) {
+      localStorage.setItem(STORAGE_KEYS.SALES, JSON.stringify(sales));
+      if (sync) {
+        touchLocalTimestamp();
+        pushToCloud();
+      }
+    }
+
+    function saveExpenses(sync = true) {
+      localStorage.setItem(STORAGE_KEYS.EXPENSES, JSON.stringify(expenses));
+      if (sync) {
+        touchLocalTimestamp();
+        pushToCloud();
+      }
+    }
+
+    function saveAllLocalAndSync() {
+      localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(products));
+      localStorage.setItem(STORAGE_KEYS.SALES, JSON.stringify(sales));
+      localStorage.setItem(STORAGE_KEYS.EXPENSES, JSON.stringify(expenses));
+      touchLocalTimestamp();
+      pushToCloud();
+    }
+
+    // ==================== JSONBIN.IO CLOUD SYNC ENGINE ====================
+    function isCloudConfigured() {
+      return Boolean(cloudConfig.apiKey && cloudConfig.binId);
+    }
+
+    function getJsonBinHeaders(includeContentType = true) {
+      const key = cloudConfig.apiKey.trim();
+      const headers = {};
+      if (includeContentType) {
+        headers['Content-Type'] = 'application/json';
+      }
+      // Support both X-Master-Key and X-Access-Key seamlessly
+      headers['X-Master-Key'] = key;
+      return headers;
+    }
+
+    function updateCloudStatusUI(state, customLabel = '') {
+      const dot = document.getElementById('cloud-status-dot');
+      const text = document.getElementById('cloud-status-text');
+      const syncBtn = document.getElementById('sync-now-btn');
+      const syncIcon = document.getElementById('sync-now-icon');
+
+      if (!dot || !text) return;
+
+      if (!isCloudConfigured()) {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-300';
+        text.textContent = 'Local Only';
+        if (syncBtn) syncBtn.classList.add('hidden');
+        return;
+      }
+
+      if (syncBtn) syncBtn.classList.remove('hidden');
+
+      if (state === 'syncing') {
+        dot.className = 'w-2 h-2 rounded-full bg-sky-300 animate-ping';
+        text.textContent = customLabel || 'Syncing...';
+        if (syncIcon) syncIcon.classList.add('animate-spin');
+      } else if (state === 'synced') {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        text.textContent = customLabel || 'Cloud Synced';
+        if (syncIcon) syncIcon.classList.remove('animate-spin');
+      } else if (state === 'offline' || state === 'error') {
+        dot.className = 'w-2 h-2 rounded-full bg-rose-400';
+        text.textContent = customLabel || 'Offline / Queued';
+        if (syncIcon) syncIcon.classList.remove('animate-spin');
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        text.textContent = 'Cloud Ready';
+        if (syncIcon) syncIcon.classList.remove('animate-spin');
+      }
+    }
+
+    function buildCloudPayload() {
+      return {
+        brand: 'Spotlight Natural Juice',
+        location: 'Tema Community 22',
+        currency: 'GHS',
+        lastUpdated: localLastUpdated || new Date().toISOString(),
+        products,
+        sales,
+        expenses
+      };
+    }
+
+    // Safe Merge Helper: Prevents offline device from wiping newer sales/expenses in cloud
+    function mergeCloudAndLocal(remoteRecord) {
+      if (!remoteRecord || typeof remoteRecord !== 'object') return false;
+
+      const remoteUpdated = remoteRecord.lastUpdated ? new Date(remoteRecord.lastUpdated).getTime() : 0;
+      const localUpdated = localLastUpdated ? new Date(localLastUpdated).getTime() : 0;
+
+      // Merge Sales by unique ID (union of both devices so zero sales are ever lost)
+      const remoteSales = Array.isArray(remoteRecord.sales) ? remoteRecord.sales : [];
+      const salesMap = new Map();
+      remoteSales.forEach(s => salesMap.set(s.id, s));
+      sales.forEach(s => {
+        // If remote is newer, trust remote paymentMethod (e.g., settled credit), otherwise keep local
+        if (!salesMap.has(s.id) || localUpdated > remoteUpdated) {
+          salesMap.set(s.id, s);
+        }
+      });
+      const mergedSales = Array.from(salesMap.values()).sort(
+        (a, b) => new Date(b.timestamp) - new Date(a.timestamp)
+      );
+
+      // Merge Expenses by unique ID
+      const remoteExpenses = Array.isArray(remoteRecord.expenses) ? remoteRecord.expenses : [];
+      const expMap = new Map();
+      remoteExpenses.forEach(e => expMap.set(e.id, e));
+      expenses.forEach(e => {
+        if (!expMap.has(e.id)) expMap.set(e.id, e);
+      });
+      const mergedExpenses = Array.from(expMap.values()).sort(
+        (a, b) => new Date(b.timestamp) - new Date(a.timestamp)
+      );
+
+      // For products/stock, take whichever snapshot has the newer timestamp
+      let mergedProducts = products;
+      if (Array.isArray(remoteRecord.products) && remoteRecord.products.length > 0) {
+        if (remoteUpdated >= localUpdated || !localLastUpdated) {
+          mergedProducts = remoteRecord.products;
+        }
+      }
+
+      products = mergedProducts;
+      sales = mergedSales;
+      expenses = mergedExpenses;
+      localLastUpdated = remoteRecord.lastUpdated || new Date().toISOString();
+
+      localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(products));
+      localStorage.setItem(STORAGE_KEYS.SALES, JSON.stringify(sales));
+      localStorage.setItem(STORAGE_KEYS.EXPENSES, JSON.stringify(expenses));
+      localStorage.setItem(STORAGE_KEYS.LAST_UPDATED, localLastUpdated);
+
+      return true;
+    }
+
+    async function pushToCloud(silent = true) {
+      if (!isCloudConfigured()) return false;
+      if (isSyncing) return false;
+
+      isSyncing = true;
+      updateCloudStatusUI('syncing', 'Saving...');
+
+      try {
+        const res = await fetch(`${JSONBIN_BASE_URL}/${cloudConfig.binId.trim()}`, {
+          method: 'PUT',
+          headers: getJsonBinHeaders(true),
+          body: JSON.stringify(buildCloudPayload())
+        });
+
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+
+        cloudConfig.lastSyncedAt = new Date().toISOString();
+        saveCloudConfig();
+        updateCloudStatusUI('synced', 'Cloud Synced');
+        if (!silent) showToast('☁️ Synced to cloud!', 'success');
+        return true;
+      } catch (err) {
+        console.warn('Cloud push failed (saved locally):', err);
+        updateCloudStatusUI('offline', 'Offline Saved');
+        if (!silent) showToast('Saved offline. Will sync when online.', 'info');
+        return false;
+      } finally {
+        isSyncing = false;
+      }
+    }
+
+    async function pullFromCloud(showFeedback = false) {
+      if (!isCloudConfigured()) return false;
+      if (isSyncing) return false;
+
+      isSyncing = true;
+      updateCloudStatusUI('syncing', 'Pulling...');
+
+      try {
+        const res = await fetch(`${JSONBIN_BASE_URL}/${cloudConfig.binId.trim()}/latest`, {
+          method: 'GET',
+          headers: getJsonBinHeaders(false)
+        });
+
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+
+        const data = await res.json();
+        const record = data.record;
+
+        const remoteUpdated = record?.lastUpdated ? new Date(record.lastUpdated).getTime() : 0;
+        const localUpdated = localLastUpdated ? new Date(localLastUpdated).getTime() : 0;
+
+        mergeCloudAndLocal(record);
+
+        // If local device had newer offline sales that cloud didn't have yet, push merged result back up
+        if (localUpdated > remoteUpdated) {
+          isSyncing = false;
+          await pushToCloud(true);
+        } else {
+          cloudConfig.lastSyncedAt = new Date().toISOString();
+          saveCloudConfig();
+          updateCloudStatusUI('synced', 'Cloud Synced');
+        }
+
+        renderAll();
+        refreshCloudModalUI();
+        if (showFeedback) showToast('☁️ Latest sales & stock pulled from cloud!', 'success');
+        return true;
+      } catch (err) {
+        console.warn('Cloud pull failed:', err);
+        updateCloudStatusUI('offline', 'Offline Mode');
+        if (showFeedback) showToast('Could not reach JSONBin. Check internet or API key.', 'error');
+        return false;
+      } finally {
+        isSyncing = false;
+      }
+    }
+
+    async function manualSyncNow() {
+      if (!isCloudConfigured()) {
+        openCloudModal();
+        return;
+      }
+      await pullFromCloud(true);
+    }
+
+    async function createNewCloudBin() {
+      const apiKey = document.getElementById('cloud-api-key').value.trim();
+      if (!apiKey) {
+        showToast('Please paste your JSONBin API Key first.', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('create-bin-btn');
+      const origText = btn.innerHTML;
+      btn.innerHTML = '<span>⏳ Creating Cloud Bin...</span>';
+      btn.disabled = true;
+
+      try {
+        touchLocalTimestamp();
+        const res = await fetch(JSONBIN_BASE_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Master-Key': apiKey,
+            'X-Bin-Name': 'Spotlight-Juice-Tracker',
+            'X-Bin-Private': 'true'
+          },
+          body: JSON.stringify(buildCloudPayload())
+        });
+
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.message || `HTTP ${res.status}`);
+        }
+
+        const data = await res.json();
+        const newBinId = data.metadata?.id;
+        if (!newBinId) throw new Error('No Bin ID returned from JSONBin');
+
+        cloudConfig.apiKey = apiKey;
+        cloudConfig.binId = newBinId;
+        cloudConfig.lastSyncedAt = new Date().toISOString();
+        saveCloudConfig();
+
+        document.getElementById('cloud-bin-id').value = newBinId;
+        updateCloudStatusUI('synced', 'Cloud Synced');
+        refreshCloudModalUI();
+        showToast('🎉 Cloud Bin created & connected! Share the magic link with Matilda.', 'success');
+      } catch (err) {
+        console.error('Create bin failed:', err);
+        showToast(`Failed to create bin: ${err.message}`, 'error');
+      } finally {
+        btn.innerHTML = origText;
+        btn.disabled = false;
+      }
+    }
+
+    async function connectExistingBin() {
+      const apiKey = document.getElementById('cloud-api-key').value.trim();
+      const binId = document.getElementById('cloud-bin-id').value.trim();
+
+      if (!apiKey || !binId) {
+        showToast('Enter both your API Key and Bin ID.', 'error');
+        return;
+      }
+
+      cloudConfig.apiKey = apiKey;
+      cloudConfig.binId = binId;
+      saveCloudConfig();
+
+      const ok = await pullFromCloud(true);
+      if (ok) {
+        refreshCloudModalUI();
+      }
+    }
+
+    function disconnectCloud() {
+      stopAutoPoll();
+      cloudConfig = { apiKey: '', binId: '', autoPoll: false, lastSyncedAt: null };
+      saveCloudConfig();
+      document.getElementById('cloud-api-key').value = '';
+      document.getElementById('cloud-bin-id').value = '';
+      document.getElementById('cloud-auto-poll-toggle').checked = false;
+      updateCloudStatusUI('idle');
+      refreshCloudModalUI();
+      showToast('Disconnected from cloud. Data remains saved locally.', 'info');
+    }
+
+    function toggleAutoPoll(enabled) {
+      cloudConfig.autoPoll = enabled;
+      saveCloudConfig();
+      if (enabled) {
+        startAutoPoll();
+        showToast('📡 Live Monitor ON (refreshing every 20s)', 'success');
+      } else {
+        stopAutoPoll();
+        showToast('Live Monitor paused.', 'info');
+      }
+    }
+
+    function startAutoPoll() {
+      stopAutoPoll();
+      autoPollTimer = setInterval(() => {
+        if (isCloudConfigured() && document.visibilityState === 'visible' && !isSyncing) {
+          pullFromCloud(false);
+        }
+      }, 20000);
+    }
+
+    function stopAutoPoll() {
+      if (autoPollTimer) {
+        clearInterval(autoPollTimer);
+        autoPollTimer = null;
+      }
+    }
+
+    function getMagicSetupUrl() {
+      const baseUrl = window.location.origin + window.location.pathname;
+      return `${baseUrl}#bin=${encodeURIComponent(cloudConfig.binId.trim())}&key=${encodeURIComponent(cloudConfig.apiKey.trim())}`;
+    }
+
+    function copyMagicSetupLink() {
+      if (!isCloudConfigured()) return;
+      const magicUrl = getMagicSetupUrl();
+      const tempInput = document.createElement('input');
+      tempInput.value = magicUrl;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      tempInput.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        showToast('📋 Magic setup link copied! Paste in WhatsApp.', 'success');
+      } catch (e) {
+        showToast('Could not copy link automatically.', 'error');
+      }
+      document.body.removeChild(tempInput);
+    }
+
+    function sendMagicLinkWhatsApp() {
+      if (!isCloudConfigured()) return;
+      const magicUrl = getMagicSetupUrl();
+      const msg = encodeURIComponent(
+        `🍹 *Spotlight Natural Juice — Live Sales & Stock Tracker*\n\n` +
+        `Tap this magic link on your phone to connect automatically to our live cloud sync:\n${magicUrl}\n\n` +
+        `_(After opening, tap your browser menu ⋮ → "Add to Home Screen" so it stays on your phone like an app!)_`
+      );
+      window.open(`https://wa.me/?text=${msg}`, '_blank');
+    }
+
+    function openCloudModal() {
+      document.getElementById('cloud-api-key').value = cloudConfig.apiKey || '';
+      document.getElementById('cloud-bin-id').value = cloudConfig.binId || '';
+      document.getElementById('cloud-auto-poll-toggle').checked = Boolean(cloudConfig.autoPoll);
+      refreshCloudModalUI();
+      openModal('cloud-modal');
+    }
+
+    function refreshCloudModalUI() {
+      const box = document.getElementById('cloud-modal-status-box');
+      const title = document.getElementById('cloud-modal-status-title');
+      const sub = document.getElementById('cloud-modal-status-sub');
+      const timeEl = document.getElementById('cloud-last-sync-time');
+      const magicSection = document.getElementById('magic-link-section');
+
+      if (isCloudConfigured()) {
+        box.className = 'p-3 rounded-2xl bg-botanical-50 border border-botanical-200 text-xs text-botanical-900 flex items-center justify-between gap-2';
+        title.textContent = '✅ Connected to Live JSONBin Cloud';
+        sub.textContent = `Bin ID: ${cloudConfig.binId}`;
+        timeEl.textContent = cloudConfig.lastSyncedAt
+          ? 'Synced ' + new Date(cloudConfig.lastSyncedAt).toLocaleTimeString('en-GH', { hour: '2-digit', minute: '2-digit' })
+          : 'Ready';
+        magicSection.classList.remove('hidden');
+      } else {
+        box.className = 'p-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-center justify-between gap-2';
+        title.textContent = 'Not Connected Yet';
+        sub.textContent = 'Paste your JSONBin API Key below to auto-create a cloud bin.';
+        timeEl.textContent = 'Local Only';
+        magicSection.classList.add('hidden');
+      }
+    }
+
+    function formatGHS(amount) {
+      return `GH₵ ${Number(amount || 0).toFixed(2)}`;
+    }
+
+    function updateHeaderDate() {
+      const now = new Date();
+      const opts = { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' };
+      const el = document.getElementById('current-date-display');
+      if (el) el.textContent = now.toLocaleDateString('en-GH', opts);
+    }
+
+    // Custom Toast Notification (No alert())
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-botanical-700 text-white border-botanical-600',
+        error: 'bg-rose-700 text-white border-rose-600',
+        info: 'bg-slate-800 text-white border-slate-700'
+      };
+      toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-2xl shadow-xl border text-xs sm:text-sm font-semibold flex items-center justify-between animate-pop pointer-events-auto`;
+      toast.innerHTML = `<span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    // Setup Event Listeners
+    function setupEventListeners() {
+      // Tab navigation (Desktop & Mobile)
+      document.querySelectorAll('[data-tab]').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // POS Search
+      document.getElementById('pos-search').addEventListener('input', renderPOSGrid);
+
+      // POS Category Pills
+      document.querySelectorAll('#pos-filter-pills .cat-pill').forEach(pill => {
+        pill.addEventListener('click', () => {
+          document.querySelectorAll('#pos-filter-pills .cat-pill').forEach(p => {
+            p.classList.remove('active', 'bg-berry-600', 'text-white');
+            p.classList.add('bg-pink-50', 'text-berry-700');
+          });
+          pill.classList.add('active', 'bg-berry-600', 'text-white');
+          pill.classList.remove('bg-pink-50', 'text-berry-700');
+          posCategoryFilter = pill.dataset.cat;
+          renderPOSGrid();
+        });
+      });
+
+      // Payment Method Buttons
+      document.querySelectorAll('#payment-method-group .pay-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedPaymentMethod = btn.dataset.method;
+          document.querySelectorAll('#payment-method-group .pay-btn').forEach(b => {
+            b.className = 'pay-btn py-2.5 px-2 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-bold text-xs flex flex-col items-center gap-0.5 transition cursor-pointer';
+          });
+          if (selectedPaymentMethod === 'Cash') {
+            btn.className = 'pay-btn active py-2.5 px-2 rounded-xl border-2 border-botanical-600 bg-botanical-50 text-botanical-700 font-bold text-xs flex flex-col items-center gap-0.5 transition cursor-pointer';
+          } else if (selectedPaymentMethod === 'MoMo') {
+            btn.className = 'pay-btn active py-2.5 px-2 rounded-xl border-2 border-amber-500 bg-amber-50 text-amber-800 font-bold text-xs flex flex-col items-center gap-0.5 transition cursor-pointer';
+          } else {
+            btn.className = 'pay-btn active py-2.5 px-2 rounded-xl border-2 border-rose-600 bg-rose-50 text-rose-700 font-bold text-xs flex flex-col items-center gap-0.5 transition cursor-pointer';
+          }
+        });
+      });
+
+      // Dashboard Period Filter
+      document.querySelectorAll('#period-filter-group .period-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#period-filter-group .period-btn').forEach(b => {
+            b.classList.remove('active', 'bg-berry-600', 'text-white', 'shadow-sm');
+            b.classList.add('text-slate-600');
+          });
+          btn.classList.add('active', 'bg-berry-600', 'text-white', 'shadow-sm');
+          btn.classList.remove('text-slate-600');
+          dashboardPeriod = btn.dataset.period;
+          renderDashboard();
+        });
+      });
+
+      // Auto-pull latest data when user switches back to the app tab/window
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && isCloudConfigured() && !isSyncing) {
+          pullFromCloud(false);
+        }
+      });
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+      // Update Desktop Nav styles
+      document.querySelectorAll('#desktop-nav .nav-btn').forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.classList.add('bg-berry-50', 'text-berry-700');
+        } else {
+          btn.classList.remove('bg-berry-50', 'text-berry-700');
+        }
+      });
+
+      // Update Mobile Nav styles
+      document.querySelectorAll('#mobile-nav .mob-nav-btn').forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.classList.add('text-berry-600', 'font-bold');
+          btn.classList.remove('text-slate-500', 'font-medium');
+        } else {
+          btn.classList.remove('text-berry-600', 'font-bold');
+          btn.classList.add('text-slate-500', 'font-medium');
+        }
+      });
+
+      if (tabName === 'dashboard') renderDashboard();
+      if (tabName === 'inventory') renderInventory();
+      if (tabName === 'expenses') renderExpenses();
+    }
+
+    function renderAll() {
+      // Set initial desktop nav active state
+      const activeDesk = document.querySelector('#desktop-nav .nav-btn[data-tab="pos"]');
+      if (activeDesk) activeDesk.classList.add('bg-berry-50', 'text-berry-700');
+
+      renderPOSGrid();
+      renderCart();
+      updateLowStockBadges();
+      renderDashboard();
+      renderInventory();
+      renderExpenses();
+    }
+
+    // ==================== POS & CART FUNCTIONS ====================
+    function renderPOSGrid() {
+      const grid = document.getElementById('pos-product-grid');
+      const query = document.getElementById('pos-search').value.toLowerCase().trim();
+
+      const filtered = products.filter(p => {
+        const matchesCat = posCategoryFilter === 'All' || p.category === posCategoryFilter;
+        const matchesQuery = p.name.toLowerCase().includes(query) || p.ingredients.toLowerCase().includes(query);
+        return matchesCat && matchesQuery;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full bg-white p-8 rounded-2xl text-center text-slate-400 border border-pink-100">No flavors match "${query}"</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(p => {
+        const inCart = cart.find(c => c.productId === p.id);
+        const qtyInCart = inCart ? inCart.qty : 0;
+        const available = p.stock - qtyInCart;
+        const outOfStock = p.stock <= 0;
+        const lowStock = p.stock > 0 && p.stock <= 5;
+
+        return `
+          <div onclick="${outOfStock ? '' : `addToCart('${p.id}')`}" 
+            class="relative bg-white rounded-2xl p-3 border transition select-none flex flex-col justify-between
+            ${outOfStock ? 'opacity-60 border-slate-200 cursor-not-allowed' : 'border-pink-100 hover:border-berry-500 active:scale-[0.97] shadow-sm cursor-pointer'}
+            ${qtyInCart > 0 ? 'ring-2 ring-berry-600 bg-berry-50/40' : ''}">
+            
+            ${qtyInCart > 0 ? `
+              <span class="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-berry-600 text-white text-xs font-extrabold flex items-center justify-center shadow-md">
+                ${qtyInCart}
+              </span>
+            ` : ''}
+
+            <div>
+              <div class="flex items-start justify-between gap-1 mb-1.5">
+                <span class="text-xl">${p.icon || '🧃'}</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full 
+                  ${outOfStock ? 'bg-rose-100 text-rose-700' : lowStock ? 'bg-amber-100 text-amber-800' : 'bg-botanical-50 text-botanical-700'}">
+                  ${outOfStock ? 'Out of Stock' : `${available} left`}
+                </span>
+              </div>
+              <h3 class="font-display font-bold text-xs sm:text-sm text-slate-900 leading-snug line-clamp-2">${p.name}</h3>
+              <p class="text-[10px] text-slate-500 mt-0.5 truncate">${p.ingredients}</p>
+            </div>
+
+            <div class="mt-2.5 pt-2 border-t border-pink-50 flex items-center justify-between">
+              <span class="font-display font-extrabold text-sm text-berry-600">${formatGHS(p.price)}</span>
+              <span class="text-[11px] font-bold ${outOfStock ? 'text-slate-400' : 'text-botanical-600'}">
+                ${outOfStock ? 'Restock' : '+ Add'}
+              </span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function addToCart(productId) {
+      const product = products.find(p => p.id === productId);
+      if (!product) return;
+
+      const existing = cart.find(c => c.productId === productId);
+      const currentQty = existing ? existing.qty : 0;
+
+      if (currentQty + 1 > product.stock) {
+        showToast(`Only ${product.stock} units of ${product.name} in stock!`, 'error');
+        return;
+      }
+
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        cart.push({ productId, qty: 1 });
+      }
+
+      renderCart();
+      renderPOSGrid();
+    }
+
+    function updateCartQty(productId, delta) {
+      const index = cart.findIndex(c => c.productId === productId);
+      if (index === -1) return;
+
+      const product = products.find(p => p.id === productId);
+      const newQty = cart[index].qty + delta;
+
+      if (newQty <= 0) {
+        cart.splice(index, 1);
+      } else if (product && newQty > product.stock) {
+        showToast(`Max available stock is ${product.stock}`, 'error');
+        return;
+      } else {
+        cart[index].qty = newQty;
+      }
+
+      renderCart();
+      renderPOSGrid();
+    }
+
+    function clearCart() {
+      cart = [];
+      renderCart();
+      renderPOSGrid();
+    }
+
+    function setQuickNote(note) {
+      document.getElementById('customer-note').value = note;
+    }
+
+    function renderCart() {
+      const container = document.getElementById('cart-items-container');
+      const clearBtn = document.getElementById('clear-cart-btn');
+      const totalQtyEl = document.getElementById('cart-total-qty');
+      const totalPriceEl = document.getElementById('cart-total-price');
+
+      if (cart.length === 0) {
+        clearBtn.classList.add('hidden');
+        totalQtyEl.textContent = '0 units';
+        totalPriceEl.textContent = 'GH₵ 0.00';
+        container.innerHTML = `
+          <div class="text-center py-7 text-slate-400">
+            <p class="text-3xl mb-1">🧃</p>
+            <p class="text-sm font-medium">No bottles selected yet</p>
+            <p class="text-xs">Tap any juice card to start a sale</p>
+          </div>
+        `;
+        return;
+      }
+
+      clearBtn.classList.remove('hidden');
+      let totalQty = 0;
+      let totalAmount = 0;
+
+      container.innerHTML = cart.map(item => {
+        const p = products.find(prod => prod.id === item.productId);
+        if (!p) return '';
+        const lineTotal = p.price * item.qty;
+        totalQty += item.qty;
+        totalAmount += lineTotal;
+
+        return `
+          <div class="flex items-center justify-between gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+            <div class="min-w-0 flex-1">
+              <p class="text-xs font-bold text-slate-900 truncate">${p.name}</p>
+              <p class="text-[11px] text-berry-600 font-semibold">${formatGHS(p.price)} × ${item.qty} = ${formatGHS(lineTotal)}</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="updateCartQty('${p.id}', -1)" class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold flex items-center justify-center hover:bg-rose-50 hover:text-rose-600 cursor-pointer">−</button>
+              <span class="w-6 text-center text-xs font-extrabold">${item.qty}</span>
+              <button onclick="updateCartQty('${p.id}', 1)" class="w-7 h-7 rounded-lg bg-berry-600 text-white font-bold flex items-center justify-center hover:bg-berry-700 cursor-pointer">+</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      totalQtyEl.textContent = `${totalQty} ${totalQty === 1 ? 'unit' : 'units'}`;
+      totalPriceEl.textContent = formatGHS(totalAmount);
+    }
+
+    function completeSale() {
+      if (cart.length === 0) {
+        showToast('Please add at least one juice bottle to the order.', 'error');
+        return;
+      }
+
+      const customerNote = document.getElementById('customer-note').value.trim() || 'Walk-in';
+      const saleItems = [];
+      let grandTotal = 0;
+      let totalUnits = 0;
+
+      // Validate and deduct stock
+      for (const item of cart) {
+        const prod = products.find(p => p.id === item.productId);
+        if (!prod || prod.stock < item.qty) {
+          showToast(`Insufficient stock for ${prod ? prod.name : 'item'}!`, 'error');
+          return;
+        }
+        prod.stock -= item.qty;
+        const subtotal = prod.price * item.qty;
+        grandTotal += subtotal;
+        totalUnits += item.qty;
+        saleItems.push({
+          productId: prod.id,
+          name: prod.name,
+          qty: item.qty,
+          unitPrice: prod.price,
+          subtotal
+        });
+      }
+
+      const newSale = {
+        id: 'SALE-' + Date.now(),
+        timestamp: new Date().toISOString(),
+        items: saleItems,
+        totalUnits,
+        totalAmount: grandTotal,
+        paymentMethod: selectedPaymentMethod,
+        customer: customerNote
+      };
+
+      sales.unshift(newSale);
+      saveAllLocalAndSync();
+
+      // Reset cart & note
+      cart = [];
+      document.getElementById('customer-note').value = '';
+
+      showToast(`Sale recorded! ${formatGHS(grandTotal)} (${selectedPaymentMethod})`, 'success');
+      renderAll();
+    }
+
+    // ==================== DASHBOARD & ANALYTICS ====================
+    function isSameDay(d1, d2) {
+      return d1.getFullYear() === d2.getFullYear() &&
+             d1.getMonth() === d2.getMonth() &&
+             d1.getDate() === d2.getDate();
+    }
+
+    function isWithinThisWeek(dateObj) {
+      const now = new Date();
+      const sevenDaysAgo = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6);
+      return dateObj >= sevenDaysAgo;
+    }
+
+    function filterByPeriod(records) {
+      const now = new Date();
+      return records.filter(rec => {
+        const d = new Date(rec.timestamp);
+        if (dashboardPeriod === 'today') return isSameDay(d, now);
+        if (dashboardPeriod === 'week') return isWithinThisWeek(d);
+        return true;
+      });
+    }
+
+    function renderDashboard() {
+      const filteredSales = filterByPeriod(sales);
+      const filteredExpenses = filterByPeriod(expenses);
+
+      let totalRev = 0;
+      let totalUnits = 0;
+      let cashTotal = 0, cashCount = 0;
+      let momoTotal = 0, momoCount = 0;
+      let creditTotal = 0, creditCount = 0;
+      const flavorCounts = {};
+
+      filteredSales.forEach(s => {
+        totalRev += s.totalAmount;
+        totalUnits += s.totalUnits;
+
+        if (s.paymentMethod === 'Cash') { cashTotal += s.totalAmount; cashCount++; }
+        else if (s.paymentMethod === 'MoMo') { momoTotal += s.totalAmount; momoCount++; }
+        else { creditTotal += s.totalAmount; creditCount++; }
+
+        s.items.forEach(it => {
+          if (!flavorCounts[it.name]) flavorCounts[it.name] = { qty: 0, rev: 0 };
+          flavorCounts[it.name].qty += it.qty;
+          flavorCounts[it.name].rev += it.subtotal;
+        });
+      });
+
+      const totalExp = filteredExpenses.reduce((sum, e) => sum + e.amount, 0);
+      const netProfit = totalRev - totalExp;
+
+      // Update KPI Cards
+      document.getElementById('kpi-revenue').textContent = formatGHS(totalRev);
+      document.getElementById('kpi-orders-count').textContent = `${filteredSales.length} completed orders`;
+      document.getElementById('kpi-units').textContent = totalUnits;
+      document.getElementById('kpi-profit').textContent = formatGHS(netProfit);
+      document.getElementById('kpi-profit').className = `font-display font-extrabold text-xl sm:text-2xl mt-1 ${netProfit >= 0 ? 'text-botanical-600' : 'text-rose-600'}`;
+      document.getElementById('kpi-expenses-sub').textContent = `Expenses: ${formatGHS(totalExp)}`;
+
+      // Payment Breakdown
+      document.getElementById('pay-cash-total').textContent = formatGHS(cashTotal);
+      document.getElementById('pay-cash-count').textContent = `${cashCount} orders`;
+      document.getElementById('pay-momo-total').textContent = formatGHS(momoTotal);
+      document.getElementById('pay-momo-count').textContent = `${momoCount} orders`;
+      document.getElementById('pay-credit-total').textContent = formatGHS(creditTotal);
+      document.getElementById('pay-credit-count').textContent = `${creditCount} orders`;
+
+      // Flavor Ranking
+      const sortedFlavors = Object.entries(flavorCounts).sort((a, b) => b[1].qty - a[1].qty);
+      const bestSellerEl = document.getElementById('kpi-bestseller');
+      const bestSellerQtyEl = document.getElementById('kpi-bestseller-qty');
+
+      if (sortedFlavors.length > 0) {
+        bestSellerEl.textContent = sortedFlavors[0][0];
+        bestSellerQtyEl.textContent = `${sortedFlavors[0][1].qty} units (${formatGHS(sortedFlavors[0][1].rev)})`;
+      } else {
+        bestSellerEl.textContent = 'No sales yet';
+        bestSellerQtyEl.textContent = '0 units sold';
+      }
+
+      const rankingList = document.getElementById('flavor-ranking-list');
+      if (sortedFlavors.length === 0) {
+        rankingList.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Log a sale in the POS tab to see top-selling flavors.</p>`;
+      } else {
+        const maxQty = sortedFlavors[0][1].qty;
+        rankingList.innerHTML = sortedFlavors.map(([name, data], idx) => {
+          const pct = Math.max(8, Math.round((data.qty / maxQty) * 100));
+          return `
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-bold text-slate-800 truncate pr-2">${idx + 1}. ${name}</span>
+                <span class="font-bold text-berry-600 shrink-0">${data.qty} sold • ${formatGHS(data.rev)}</span>
+              </div>
+              <div class="w-full h-2 bg-pink-50 rounded-full overflow-hidden">
+                <div class="h-full bg-gradient-to-r from-berry-600 to-amber-500 rounded-full" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Transaction History
+      const txList = document.getElementById('transactions-list');
+      document.getElementById('tx-history-count').textContent = `${filteredSales.length} records`;
+
+      if (filteredSales.length === 0) {
+        txList.innerHTML = `<div class="text-center py-8 text-slate-400 text-sm">No transactions recorded for this period.</div>`;
+      } else {
+        txList.innerHTML = filteredSales.map(s => {
+          const timeStr = new Date(s.timestamp).toLocaleString('en-GH', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+          const itemsSummary = s.items.map(i => `${i.qty}× ${i.name}`).join(', ');
+          const badgeStyle = s.paymentMethod === 'Cash'
+            ? 'bg-botanical-50 text-botanical-700 border-botanical-200'
+            : s.paymentMethod === 'MoMo'
+              ? 'bg-amber-50 text-amber-800 border-amber-200'
+              : 'bg-rose-50 text-rose-700 border-rose-200';
+
+          return `
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="space-y-0.5">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-xs font-extrabold text-slate-900">${s.customer}</span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${badgeStyle}">${s.paymentMethod}</span>
+                  <span class="text-[11px] text-slate-400">${timeStr}</span>
+                </div>
+                <p class="text-xs text-slate-600">${itemsSummary}</p>
+              </div>
+              <div class="flex items-center justify-between sm:justify-end gap-2 pt-1 sm:pt-0 border-t sm:border-t-0 border-slate-200/60">
+                <span class="font-display font-extrabold text-sm text-berry-600">${formatGHS(s.totalAmount)}</span>
+                ${s.paymentMethod === 'Credit' ? `
+                  <button onclick="settleCreditSale('${s.id}', 'MoMo')" class="text-[10px] font-bold bg-amber-500 hover:bg-amber-600 text-white px-2 py-1 rounded-lg cursor-pointer">Paid MoMo</button>
+                  <button onclick="settleCreditSale('${s.id}', 'Cash')" class="text-[10px] font-bold bg-botanical-600 hover:bg-botanical-700 text-white px-2 py-1 rounded-lg cursor-pointer">Paid Cash</button>
+                ` : ''}
+                <button onclick="deleteSale('${s.id}')" title="Void & Restore Stock" class="text-xs text-slate-400 hover:text-rose-600 px-1.5 py-1 rounded cursor-pointer">🗑️</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function settleCreditSale(saleId, newMethod) {
+      const sale = sales.find(s => s.id === saleId);
+      if (!sale) return;
+      sale.paymentMethod = newMethod;
+      saveSales();
+      showToast(`Credit settled via ${newMethod}!`, 'success');
+      renderDashboard();
+    }
+
+    function deleteSale(saleId) {
+      const idx = sales.findIndex(s => s.id === saleId);
+      if (idx === -1) return;
+      const sale = sales[idx];
+
+      // Restore sold quantities back to inventory
+      sale.items.forEach(item => {
+        const prod = products.find(p => p.id === item.productId);
+        if (prod) prod.stock += item.qty;
+      });
+
+      sales.splice(idx, 1);
+      saveAllLocalAndSync();
+      showToast('Sale voided & stock restored.', 'info');
+      renderAll();
+    }
+
+    // ==================== STOCK & PRICE MANAGER ====================
+    function updateLowStockBadges() {
+      const lowCount = products.filter(p => p.stock <= 5).length;
+      const deskBadge = document.getElementById('low-stock-badge-desktop');
+      const mobBadge = document.getElementById('low-stock-badge-mobile');
+
+      if (lowCount > 0) {
+        deskBadge.textContent = lowCount;
+        deskBadge.classList.remove('hidden');
+        mobBadge.textContent = lowCount;
+        mobBadge.classList.remove('hidden');
+      } else {
+        deskBadge.classList.add('hidden');
+        mobBadge.classList.add('hidden');
+      }
+    }
+
+    function renderInventory() {
+      const list = document.getElementById('inventory-list');
+      let totalBottles = 0;
+      let totalValue = 0;
+      let lowStockCount = 0;
+
+      products.forEach(p => {
+        totalBottles += p.stock;
+        totalValue += p.stock * p.price;
+        if (p.stock <= 5) lowStockCount++;
+      });
+
+      document.getElementById('inv-total-bottles').textContent = totalBottles;
+      document.getElementById('inv-total-value').textContent = `GH₵ ${totalValue.toFixed(0)}`;
+      document.getElementById('inv-low-count').textContent = lowStockCount;
+
+      list.innerHTML = products.map(p => {
+        const isLow = p.stock <= 5;
+        return `
+          <div class="bg-white p-3.5 rounded-2xl shadow-sm border ${isLow ? 'border-amber-300 bg-amber-50/20' : 'border-pink-100'} flex flex-col justify-between gap-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-start gap-2.5">
+                <span class="text-2xl mt-0.5">${p.icon || '🧃'}</span>
+                <div>
+                  <h3 class="font-display font-bold text-sm text-slate-900">${p.name}</h3>
+                  <p class="text-[11px] text-slate-500">${p.ingredients}</p>
+                </div>
+              </div>
+              <span class="text-xs font-extrabold px-2.5 py-1 rounded-full shrink-0
+                ${p.stock === 0 ? 'bg-rose-100 text-rose-700' : isLow ? 'bg-amber-100 text-amber-800' : 'bg-botanical-50 text-botanical-700'}">
+                ${p.stock === 0 ? 'Out of Stock' : isLow ? `⚠️ Low: ${p.stock} left` : `${p.stock} in stock`}
+              </span>
+            </div>
+
+            <div class="grid grid-cols-12 gap-2 items-center pt-2 border-t border-slate-100">
+              <!-- Inline Price Editor -->
+              <div class="col-span-5 flex items-center gap-1 bg-slate-50 px-2 py-1.5 rounded-xl border border-slate-200">
+                <span class="text-xs font-bold text-slate-500">GH₵</span>
+                <input type="number" step="0.5" min="0" value="${p.price.toFixed(2)}" 
+                  onchange="updateProductPrice('${p.id}', this.value)"
+                  class="w-full text-xs font-extrabold text-berry-600 bg-transparent focus:outline-none" />
+              </div>
+
+              <!-- Quick Restock Buttons -->
+              <div class="col-span-7 flex items-center justify-end gap-1">
+                <button onclick="quickRestock('${p.id}', -1)" class="px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">-1</button>
+                <button onclick="quickRestock('${p.id}', 10)" class="px-2.5 py-1.5 rounded-lg bg-botanical-50 hover:bg-botanical-100 text-botanical-700 text-xs font-bold cursor-pointer">+10</button>
+                <button onclick="quickRestock('${p.id}', 20)" class="px-2.5 py-1.5 rounded-lg bg-botanical-600 hover:bg-botanical-700 text-white text-xs font-bold cursor-pointer">+20</button>
+                <button onclick="openCustomRestock('${p.id}')" class="px-2 py-1.5 rounded-lg bg-berry-50 hover:bg-berry-100 text-berry-700 text-xs font-bold cursor-pointer" title="Custom Batch">Batch</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateProductPrice(productId, newPriceVal) {
+      const price = parseFloat(newPriceVal);
+      if (isNaN(price) || price < 0) return;
+      const prod = products.find(p => p.id === productId);
+      if (!prod) return;
+      prod.price = price;
+      saveProducts();
+      showToast(`Updated ${prod.name} price to ${formatGHS(price)}`, 'success');
+      renderAll();
+    }
+
+    function quickRestock(productId, delta) {
+      const prod = products.find(p => p.id === productId);
+      if (!prod) return;
+      prod.stock = Math.max(0, prod.stock + delta);
+      saveProducts();
+      showToast(`${delta > 0 ? '+' + delta : delta} units for ${prod.name} (Now: ${prod.stock})`, 'success');
+      renderAll();
+    }
+
+    function openCustomRestock(productId) {
+      const prod = products.find(p => p.id === productId);
+      if (!prod) return;
+      document.getElementById('restock-prod-id').value = productId;
+      document.getElementById('restock-modal-title').textContent = `Restock: ${prod.name}`;
+      document.getElementById('restock-qty-input').value = 15;
+      openModal('restock-modal');
+    }
+
+    function submitCustomRestock(e) {
+      e.preventDefault();
+      const prodId = document.getElementById('restock-prod-id').value;
+      const qty = parseInt(document.getElementById('restock-qty-input').value, 10);
+      if (qty > 0) {
+        quickRestock(prodId, qty);
+      }
+      closeModal('restock-modal');
+    }
+
+    function openAddProductModal() {
+      openModal('add-product-modal');
+    }
+
+    function saveNewProduct(e) {
+      e.preventDefault();
+      const name = document.getElementById('new-prod-name').value.trim();
+      const ingredients = document.getElementById('new-prod-ingredients').value.trim();
+      const price = parseFloat(document.getElementById('new-prod-price').value);
+      const stock = parseInt(document.getElementById('new-prod-stock').value, 10);
+
+      if (!name || isNaN(price) || isNaN(stock)) return;
+
+      const lower = name.toLowerCase();
+      const category = lower.includes('sobolo') ? 'Sobolo' : lower.includes('mango') ? 'Mango' : 'Pineapple';
+
+      products.push({
+        id: 'custom-' + Date.now(),
+        name,
+        category,
+        ingredients,
+        price,
+        stock,
+        icon: '🧃'
+      });
+
+      saveProducts();
+      closeModal('add-product-modal');
+      e.target.reset();
+      showToast(`Added "${name}" to catalog!`, 'success');
+      renderAll();
+    }
+
+    // ==================== EXPENSES & NET PROFIT ====================
+    function addExpense(e) {
+      e.preventDefault();
+      const category = document.getElementById('exp-category').value;
+      const note = document.getElementById('exp-note').value.trim();
+      const amount = parseFloat(document.getElementById('exp-amount').value);
+
+      if (!note || isNaN(amount) || amount <= 0) return;
+
+      expenses.unshift({
+        id: 'EXP-' + Date.now(),
+        timestamp: new Date().toISOString(),
+        category,
+        note,
+        amount
+      });
+
+      saveExpenses();
+      document.getElementById('exp-note').value = '';
+      document.getElementById('exp-amount').value = '';
+      showToast(`Expense logged: ${formatGHS(amount)}`, 'info');
+      renderAll();
+    }
+
+    function deleteExpense(expId) {
+      expenses = expenses.filter(e => e.id !== expId);
+      saveExpenses();
+      showToast('Expense entry removed.', 'info');
+      renderAll();
+    }
+
+    function renderExpenses() {
+      const now = new Date();
+      const todaySales = sales.filter(s => isSameDay(new Date(s.timestamp), now));
+      const todayExpenses = expenses.filter(e => isSameDay(new Date(e.timestamp), now));
+
+      const rev = todaySales.reduce((sum, s) => sum + s.totalAmount, 0);
+      const cost = todayExpenses.reduce((sum, e) => sum + e.amount, 0);
+      const net = rev - cost;
+
+      document.getElementById('exp-today-rev').textContent = formatGHS(rev);
+      document.getElementById('exp-today-cost').textContent = formatGHS(cost);
+      const netEl = document.getElementById('exp-today-net');
+      netEl.textContent = formatGHS(net);
+      netEl.className = `font-display font-extrabold text-base sm:text-lg ${net >= 0 ? 'text-botanical-600' : 'text-rose-600'}`;
+
+      const list = document.getElementById('expenses-list');
+      if (expenses.length === 0) {
+        list.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">No production or ingredient expenses logged yet.</p>`;
+        return;
+      }
+
+      list.innerHTML = expenses.map(exp => {
+        const dateStr = new Date(exp.timestamp).toLocaleString('en-GH', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+        return `
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between gap-2">
+            <div>
+              <p class="text-xs font-bold text-slate-900">${exp.note}</p>
+              <p class="text-[11px] text-slate-500">${exp.category} • ${dateStr}</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="font-display font-extrabold text-xs sm:text-sm text-rose-600">− ${formatGHS(exp.amount)}</span>
+              <button onclick="deleteExpense('${exp.id}')" class="text-xs text-slate-400 hover:text-rose-600 p-1 cursor-pointer">🗑️</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==================== WHATSAPP REPORT & CSV EXPORT ====================
+    function generateWhatsAppSummary() {
+      const now = new Date();
+      const dateStr = now.toLocaleDateString('en-GH', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+      const todaySales = sales.filter(s => isSameDay(new Date(s.timestamp), now));
+      const todayExpenses = expenses.filter(e => isSameDay(new Date(e.timestamp), now));
+
+      let totalRev = 0, totalUnits = 0, cash = 0, momo = 0, credit = 0;
+      const itemBreakdown = {};
+
+      todaySales.forEach(s => {
+        totalRev += s.totalAmount;
+        totalUnits += s.totalUnits;
+        if (s.paymentMethod === 'Cash') cash += s.totalAmount;
+        else if (s.paymentMethod === 'MoMo') momo += s.totalAmount;
+        else credit += s.totalAmount;
+
+        s.items.forEach(i => {
+          itemBreakdown[i.name] = (itemBreakdown[i.name] || 0) + i.qty;
+        });
+      });
+
+      const totalExp = todayExpenses.reduce((sum, e) => sum + e.amount, 0);
+      const netProfit = totalRev - totalExp;
+
+      let lines = [
+        `🍹 *SPOTLIGHT NATURAL JUICE*`,
+        `📍 Tema Community 22 | 📞 0597282339`,
+        `📅 *Daily Sales & Stock Report* (${dateStr})`,
+        `--------------------------------`,
+        `💰 *Total Revenue:* ${formatGHS(totalRev)}`,
+        `🧴 *Bottles/Pouches Sold:* ${totalUnits} units`,
+        `   • Cash: ${formatGHS(cash)}`,
+        `   • MoMo: ${formatGHS(momo)}`,
+        `   • Credit/Pending: ${formatGHS(credit)}`,
+        `🧾 *Today's Expenses:* ${formatGHS(totalExp)}`,
+        `📈 *Net Daily Profit:* ${formatGHS(netProfit)}`,
+        `--------------------------------`,
+        `*FLAVORS SOLD TODAY:*`
+      ];
+
+      const soldEntries = Object.entries(itemBreakdown);
+      if (soldEntries.length === 0) {
+        lines.push(`• No sales logged yet today.`);
+      } else {
+        soldEntries.forEach(([name, qty]) => lines.push(`• ${name}: ${qty}`));
+      }
+
+      lines.push(`--------------------------------`);
+      lines.push(`*REMAINING STOCK:*`);
+      products.forEach(p => {
+        const warn = p.stock <= 5 ? ' ⚠️' : '';
+        lines.push(`• ${p.name}: ${p.stock} left${warn}`);
+      });
+
+      lines.push(`--------------------------------`);
+      lines.push(`_Pure Goodness in Every Sip ✨ (@TILDA MERYA)_`);
+
+      return lines.join('\n');
+    }
+
+    function openReportModal() {
+      document.getElementById('whatsapp-report-text').value = generateWhatsAppSummary();
+      openModal('report-modal');
+    }
+
+    function copyReportText() {
+      const textarea = document.getElementById('whatsapp-report-text');
+      textarea.select();
+      textarea.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        showToast('Daily summary copied to clipboard!', 'success');
+      } catch (err) {
+        showToast('Select the text and copy manually.', 'info');
+      }
+    }
+
+    function shareToWhatsApp() {
+      const text = encodeURIComponent(document.getElementById('whatsapp-report-text').value);
+      window.open(`https://wa.me/?text=${text}`, '_blank');
+    }
+
+    function exportSalesCSV() {
+      if (sales.length === 0) {
+        showToast('No sales records available to export yet.', 'error');
+        return;
+      }
+
+      const headers = ['Sale ID', 'Date & Time', 'Customer/Note', 'Payment Method', 'Items Sold', 'Total Units', 'Total Amount (GHS)'];
+      const rows = sales.map(s => {
+        const dt = new Date(s.timestamp).toLocaleString('en-GH').replace(/,/g, '');
+        const itemsStr = s.items.map(i => `${i.qty}x ${i.name}`).join(' | ');
+        return [
+          s.id,
+          `"${dt}"`,
+          `"${s.customer.replace(/"/g, '""')}"`,
+          s.paymentMethod,
+          `"${itemsStr}"`,
+          s.totalUnits,
+          s.totalAmount.toFixed(2)
+        ].join(',');
+      });
+
+      const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows].join('\n');
+      const encodedUri = encodeURI(csvContent);
+      const link = document.createElement('a');
+      link.setAttribute('href', encodedUri);
+      link.setAttribute('download', `Spotlight_Natural_Juice_Sales_${new Date().toISOString().slice(0,10)}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast('CSV spreadsheet downloaded!', 'success');
+    }
+
+    // ==================== MODALS & RESET ====================
+    function openModal(id) {
+      const m = document.getElementById(id);
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function openResetModal() {
+      openModal('reset-modal');
+    }
+
+    function loadSampleData() {
+      products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+      const now = Date.now();
+      sales = [
+        {
+          id: 'SALE-DEMO-1',
+          timestamp: new Date(now - 3600 * 1000 * 2).toISOString(),
+          items: [
+            { productId: 'sobolo-pouch', name: 'Sobolo (350ml Spout Pouch)', qty: 4, unitPrice: 15, subtotal: 60 },
+            { productId: 'pineapple-ginger', name: 'Pineapple Ginger (350ml)', qty: 2, unitPrice: 15, subtotal: 30 }
+          ],
+          totalUnits: 6,
+          totalAmount: 90,
+          paymentMethod: 'MoMo',
+          customer: 'TikTok Order - Akosua'
+        },
+        {
+          id: 'SALE-DEMO-2',
+          timestamp: new Date(now - 3600 * 1000 * 1).toISOString(),
+          items: [
+            { productId: 'sobolo-heart', name: 'Sobolo (350ml Heart Bottle)', qty: 3, unitPrice: 18, subtotal: 54 },
+            { productId: 'mango-ginger', name: 'Mango Ginger (350ml)', qty: 3, unitPrice: 15, subtotal: 45 }
+          ],
+          totalUnits: 6,
+          totalAmount: 99,
+          paymentMethod: 'Cash',
+          customer: 'Walk-in (Community 22)'
+        }
+      ];
+      expenses = [
+        {
+          id: 'EXP-DEMO-1',
+          timestamp: new Date(now - 3600 * 1000 * 4).toISOString(),
+          category: 'Fresh Fruits (Pineapple, Mango, Watermelon)',
+          note: 'Fresh Sugar Pineapples & Ripe Mangoes',
+          amount: 65.00
+        }
+      ];
+      saveProducts();
+      saveSales();
+      saveExpenses();
+      closeModal('reset-modal');
+      showToast('Sample demo data loaded!', 'success');
+      renderAll();
+    }
+
+    function factoryResetData() {
+      products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+      sales = [];
+      expenses = [];
+      cart = [];
+      saveAllLocalAndSync();
+      closeModal('reset-modal');
+      showToast('All sales cleared & stock reset!', 'info');
+      renderAll();
+    }
+  </script>
+</body>
+</html>
