@@ -8,11 +8,9 @@
   <meta name="apple-mobile-web-app-title" content="Spotlight POS" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23880E4F'/%3E%3Cpath d='M101 52L124 22L139 30' stroke='%234ADE80' stroke-width='12' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3Cpath d='M48 68H132L120 154C119.2 160.4 114 165 107.6 165H72.4C66 165 60.8 160.4 60 154L48 68Z' fill='%23F59E0B' stroke='%23FFFFFF' stroke-width='8'/%3E%3Cpath d='M40 68C40 54.8 62 45 90 45C118 45 140 54.8 140 68H40Z' fill='%23FFF8FA' stroke='%23FFFFFF' stroke-width='8'/%3E%3C/svg%3E" />
   <title>Spotlight Natural Juice — Sales & Stock Tracker</title>
-  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
-  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -49,7 +47,6 @@
     }
   </script>
   <style>
-    /* Custom scrollbar & mobile tap polish */
     body {
       background-color: #FFF8FA;
       -webkit-tap-highlight-color: transparent;
@@ -72,14 +69,11 @@
 </head>
 <body class="text-slate-800 antialiased pb-24 md:pb-12">
 
-  <!-- Toast / Notification Banner (Replaces alert()) -->
   <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none flex flex-col gap-2"></div>
 
-  <!-- Brand Header -->
   <header class="bg-gradient-to-r from-[#880E4F] via-[#D81B60] to-[#AD1457] text-white shadow-lg sticky top-0 z-30">
     <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
       <div class="flex items-center gap-3">
-        <!-- Custom SVG Juice Cup Logo -->
         <div class="w-11 h-11 rounded-2xl bg-white/95 p-1.5 shadow-md flex items-center justify-center shrink-0">
           <svg viewBox="0 0 48 48" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M27 14L33 6L37 8" stroke="#2E7D32" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -106,13 +100,11 @@
           📞 0597282339 • @TILDA MERYA
         </span>
 
-        <!-- Live Cloud Sync Status Badge & Trigger -->
         <button onclick="openCloudModal()" id="cloud-status-btn" class="bg-white/15 hover:bg-white/25 active:scale-95 transition backdrop-blur-sm px-2.5 py-1.5 rounded-xl font-semibold text-white border border-white/25 flex items-center gap-1.5 cursor-pointer">
           <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-amber-300"></span>
           <span id="cloud-status-text">Local Only</span>
         </button>
 
-        <!-- Manual Sync Now Button -->
         <button onclick="manualSyncNow()" id="sync-now-btn" title="Pull & Sync Latest Cloud Data" class="hidden bg-white/15 hover:bg-white/25 active:scale-95 transition p-1.5 rounded-xl border border-white/25 text-white cursor-pointer">
           <svg id="sync-now-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
         </button>
@@ -124,7 +116,6 @@
       </div>
     </div>
 
-    <!-- Desktop / Tablet Top Navigation Bar -->
     <nav class="hidden md:block bg-white/95 text-slate-700 border-b border-pink-100">
       <div class="max-w-6xl mx-auto px-4 flex items-center justify-between">
         <div class="flex space-x-2 py-2" id="desktop-nav">
@@ -147,16 +138,12 @@
     </nav>
   </header>
 
-  <!-- Main Content Area -->
   <main class="max-w-6xl mx-auto px-3 sm:px-4 pt-4">
 
-    <!-- ==================== TAB 1: QUICK POS / LOG SALE ==================== -->
+    <!-- TAB 1: QUICK POS / LOG SALE -->
     <section id="tab-pos" class="tab-section">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        
-        <!-- Left Column: Product Grid -->
         <div class="lg:col-span-7 space-y-3">
-          <!-- Search & Category Filter Pills -->
           <div class="bg-white p-3 rounded-2xl shadow-sm border border-pink-100 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
               <div class="relative flex-1">
@@ -177,13 +164,9 @@
             </div>
           </div>
 
-          <!-- Product Cards Grid -->
-          <div id="pos-product-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-            <!-- Dynamically populated by JS -->
-          </div>
+          <div id="pos-product-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
         </div>
 
-        <!-- Right Column: Current Order Cart -->
         <div class="lg:col-span-5 bg-white rounded-2xl shadow-md border border-pink-100 p-4 lg:sticky lg:top-28">
           <div class="flex items-center justify-between border-b border-pink-100 pb-3 mb-3">
             <div class="flex items-center gap-2">
@@ -198,7 +181,6 @@
             </button>
           </div>
 
-          <!-- Cart Items List -->
           <div id="cart-items-container" class="space-y-2 max-h-64 overflow-y-auto pr-1 mb-4">
             <div class="text-center py-8 text-slate-400">
               <p class="text-3xl mb-1">🧃</p>
@@ -207,9 +189,7 @@
             </div>
           </div>
 
-          <!-- Checkout Details -->
           <div class="space-y-3 border-t border-pink-100 pt-3">
-            <!-- Payment Method Selector -->
             <div>
               <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Payment Method</label>
               <div class="grid grid-cols-3 gap-2" id="payment-method-group">
@@ -225,7 +205,6 @@
               </div>
             </div>
 
-            <!-- Customer Name / Quick Tags -->
             <div>
               <div class="flex items-center justify-between mb-1">
                 <label class="text-xs font-bold text-slate-600 uppercase tracking-wider">Customer / Note</label>
@@ -239,7 +218,6 @@
                 class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-berry-600" />
             </div>
 
-            <!-- Total & Complete Sale CTA -->
             <div class="bg-berry-50 rounded-2xl p-3.5 border border-pink-200">
               <div class="flex items-center justify-between text-xs text-slate-600 mb-1">
                 <span>Total Items:</span>
@@ -256,13 +234,11 @@
             </button>
           </div>
         </div>
-
       </div>
     </section>
 
-    <!-- ==================== TAB 2: SALES DASHBOARD ==================== -->
+    <!-- TAB 2: SALES DASHBOARD -->
     <section id="tab-dashboard" class="tab-section hidden space-y-4">
-      <!-- Period Filter & Quick Export Bar -->
       <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-pink-100 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-1.5 bg-berry-50 p-1 rounded-xl border border-pink-100" id="period-filter-group">
           <button data-period="today" class="period-btn active px-3 py-1.5 rounded-lg text-xs font-bold bg-berry-600 text-white shadow-sm cursor-pointer">Today</button>
@@ -280,7 +256,6 @@
         </div>
       </div>
 
-      <!-- KPI Summary Cards -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div class="bg-white p-4 rounded-2xl shadow-sm border border-pink-100">
           <p class="text-xs font-semibold text-slate-500 uppercase">Total Revenue</p>
@@ -309,9 +284,7 @@
         </div>
       </div>
 
-      <!-- Payment Breakdown & Flavor Performance -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <!-- Payment Breakdown -->
         <div class="lg:col-span-5 bg-white p-4 rounded-2xl shadow-sm border border-pink-100 space-y-3">
           <h3 class="font-display font-bold text-sm text-slate-800 uppercase tracking-wider">Payment Breakdown</h3>
           <div class="space-y-2.5">
@@ -350,28 +323,22 @@
           </div>
         </div>
 
-        <!-- Flavor Sales Ranking -->
         <div class="lg:col-span-7 bg-white p-4 rounded-2xl shadow-sm border border-pink-100">
           <h3 class="font-display font-bold text-sm text-slate-800 uppercase tracking-wider mb-3">Sales by Flavor & Packaging</h3>
-          <div id="flavor-ranking-list" class="space-y-2.5 max-h-64 overflow-y-auto pr-1">
-            <!-- Populated by JS -->
-          </div>
+          <div id="flavor-ranking-list" class="space-y-2.5 max-h-64 overflow-y-auto pr-1"></div>
         </div>
       </div>
 
-      <!-- Transaction History Log -->
       <div class="bg-white p-4 rounded-2xl shadow-sm border border-pink-100">
         <div class="flex items-center justify-between mb-3">
           <h3 class="font-display font-bold text-base text-slate-900">Recent Transactions</h3>
           <span id="tx-history-count" class="text-xs font-semibold text-slate-500">0 records</span>
         </div>
-        <div id="transactions-list" class="space-y-2.5">
-          <!-- Populated by JS -->
-        </div>
+        <div id="transactions-list" class="space-y-2.5"></div>
       </div>
     </section>
 
-    <!-- ==================== TAB 3: STOCK & PRICE MANAGER ==================== -->
+    <!-- TAB 3: STOCK & PRICE MANAGER -->
     <section id="tab-inventory" class="tab-section hidden space-y-4">
       <div class="bg-white p-4 rounded-2xl shadow-sm border border-pink-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
@@ -388,7 +355,6 @@
         </div>
       </div>
 
-      <!-- Inventory Summary Banner -->
       <div class="grid grid-cols-3 gap-2.5">
         <div class="bg-white p-3 rounded-2xl border border-pink-100 text-center">
           <p class="text-[11px] font-semibold text-slate-500 uppercase">Total Stock</p>
@@ -404,16 +370,12 @@
         </div>
       </div>
 
-      <!-- Product Stock Cards -->
-      <div id="inventory-list" class="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <!-- Populated by JS -->
-      </div>
+      <div id="inventory-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
     </section>
 
-    <!-- ==================== TAB 4: PRODUCTION & EXPENSES ==================== -->
+    <!-- TAB 4: PRODUCTION & EXPENSES -->
     <section id="tab-expenses" class="tab-section hidden space-y-4">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        <!-- Log Expense Form -->
         <div class="lg:col-span-5 bg-white p-4 rounded-2xl shadow-sm border border-pink-100 space-y-3">
           <h2 class="font-display font-bold text-base text-slate-900">Log Production / Operating Expense</h2>
           <p class="text-xs text-slate-500">Track ingredients, bottles, labels, and ice to calculate true net profit.</p>
@@ -450,7 +412,6 @@
           </form>
         </div>
 
-        <!-- Expense History & Net Profit Overview -->
         <div class="lg:col-span-7 space-y-3">
           <div class="bg-white p-4 rounded-2xl shadow-sm border border-pink-100 grid grid-cols-3 gap-2 text-center">
             <div>
@@ -469,9 +430,7 @@
 
           <div class="bg-white p-4 rounded-2xl shadow-sm border border-pink-100">
             <h3 class="font-display font-bold text-sm text-slate-800 uppercase tracking-wider mb-3">Logged Expenses</h3>
-            <div id="expenses-list" class="space-y-2 max-h-96 overflow-y-auto pr-1">
-              <!-- Populated by JS -->
-            </div>
+            <div id="expenses-list" class="space-y-2 max-h-96 overflow-y-auto pr-1"></div>
           </div>
         </div>
       </div>
@@ -479,7 +438,6 @@
 
   </main>
 
-  <!-- Mobile Bottom Navigation Bar -->
   <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-pink-100 shadow-[0_-4px_15px_rgba(0,0,0,0.05)] z-30">
     <div class="grid grid-cols-4 h-16" id="mobile-nav">
       <button data-tab="pos" class="mob-nav-btn active flex flex-col items-center justify-center gap-0.5 text-berry-600 font-bold text-[11px]">
@@ -502,9 +460,7 @@
     </div>
   </nav>
 
-  <!-- ==================== MODALS ==================== -->
-
-  <!-- 1. WhatsApp & Daily Report Modal -->
+  <!-- MODALS -->
   <div id="report-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-lg w-full p-5 shadow-2xl animate-pop space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -529,7 +485,6 @@
     </div>
   </div>
 
-  <!-- 2. Add New Flavor / Product Modal -->
   <div id="add-product-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl animate-pop space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -567,7 +522,6 @@
     </div>
   </div>
 
-  <!-- 3. Custom Restock Modal -->
   <div id="restock-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl animate-pop space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -588,7 +542,6 @@
     </div>
   </div>
 
-  <!-- 4. Reset / Demo Data Confirmation Modal (Replaces confirm()) -->
   <div id="reset-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl animate-pop space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -609,7 +562,6 @@
     </div>
   </div>
 
-  <!-- 5. JSONBin Cloud Sync Settings & Magic Link Modal -->
   <div id="cloud-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4 overflow-y-auto">
     <div class="bg-white rounded-3xl max-w-lg w-full p-5 shadow-2xl animate-pop space-y-4 my-auto">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -623,7 +575,6 @@
         <button onclick="closeModal('cloud-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold cursor-pointer">✕</button>
       </div>
 
-      <!-- Connection Status Banner -->
       <div id="cloud-modal-status-box" class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-center justify-between gap-2">
         <div>
           <p class="font-bold" id="cloud-modal-status-title">Not Connected Yet</p>
@@ -632,7 +583,6 @@
         <span id="cloud-last-sync-time" class="text-[10px] font-mono bg-white/80 px-2 py-1 rounded-lg shrink-0">Offline</span>
       </div>
 
-      <!-- API Key & Bin ID Form -->
       <div class="space-y-3">
         <div>
           <div class="flex items-center justify-between mb-1">
@@ -649,7 +599,6 @@
             class="w-full px-3 py-2 text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-berry-600" />
         </div>
 
-        <!-- Primary Setup Actions -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
           <button type="button" onclick="createNewCloudBin()" id="create-bin-btn" class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#880E4F] to-[#D81B60] hover:opacity-95 text-white font-bold text-xs shadow-sm flex items-center justify-center gap-1.5 cursor-pointer">
             <span>✨ Create & Connect New Bin</span>
@@ -660,7 +609,6 @@
         </div>
       </div>
 
-      <!-- Live Auto-Refresh Toggle (For Remote Monitoring from Bahrain) -->
       <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
         <div>
           <p class="text-xs font-bold text-slate-800">📡 Live Monitor Auto-Refresh (20s)</p>
@@ -672,7 +620,6 @@
         </label>
       </div>
 
-      <!-- One-Tap Magic Setup Link for Matilda's Phone -->
       <div id="magic-link-section" class="hidden p-3.5 rounded-2xl bg-botanical-50 border border-botanical-200 space-y-2.5">
         <div>
           <p class="text-xs font-bold text-botanical-800">📲 Setup Matilda's Phone in 1 Tap</p>
@@ -690,7 +637,6 @@
         </div>
       </div>
 
-      <!-- Disconnect / Force Pull Footer -->
       <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
         <button type="button" onclick="disconnectCloud()" class="text-rose-600 hover:underline font-semibold cursor-pointer">
           Disconnect Cloud
@@ -702,9 +648,7 @@
     </div>
   </div>
 
-  <!-- ==================== APPLICATION LOGIC ==================== -->
   <script>
-    // Storage Keys
     const STORAGE_KEYS = {
       PRODUCTS: 'snj_products_v1',
       SALES: 'snj_sales_v1',
@@ -715,7 +659,6 @@
 
     const JSONBIN_BASE_URL = 'https://api.jsonbin.io/v3/b';
 
-    // Default Cloud Credentials so iOS Home Screen / fresh browser sessions stay synced
     const DEFAULT_CLOUD_CONFIG = {
       apiKey: '$2a$10$EQueRDn8UeTLOAxC80QQXO0jpKomw6CVVJNKNvtXamS13ZQqaClpe',
       binId: '6b086928f735607f31b61033',
@@ -723,7 +666,6 @@
       lastSyncedAt: null
     };
 
-    // Pre-loaded 11 Flavor & Packaging Options from Spotlight Natural Juice Labels
     const DEFAULT_PRODUCTS = [
       { id: 'sobolo-pouch', name: 'Sobolo (350ml Spout Pouch)', category: 'Sobolo', ingredients: 'Sobolo (Hibiscus)', price: 15.00, stock: 24, color: '#880E4F', icon: '🧃' },
       { id: 'sobolo-round', name: 'Sobolo (350ml Round Bottle)', category: 'Sobolo', ingredients: 'Sobolo (Hibiscus)', price: 15.00, stock: 20, color: '#AD1457', icon: '🍾' },
@@ -738,22 +680,19 @@
       { id: 'watermelon-pineapple', name: 'Watermelon Pineapple (350ml)', category: 'Pineapple', ingredients: 'Watermelon, Pineapple', price: 15.00, stock: 15, color: '#E11D48', icon: '🍉' }
     ];
 
-    // Application State
     let products = [];
     let sales = [];
     let expenses = [];
-    let cart = []; // [{ productId, qty }]
+    let cart = [];
     let selectedPaymentMethod = 'Cash';
     let posCategoryFilter = 'All';
     let dashboardPeriod = 'today';
 
-    // Cloud Sync State
     let cloudConfig = { ...DEFAULT_CLOUD_CONFIG };
     let localLastUpdated = null;
     let isSyncing = false;
     let autoPollTimer = null;
 
-    // Initialize App on Load
     window.addEventListener('DOMContentLoaded', async () => {
       checkMagicHashConfig();
       loadFromStorage();
@@ -762,7 +701,6 @@
       updateCloudStatusUI('idle');
       renderAll();
 
-      // Auto-pull latest cloud state on startup if configured
       if (isCloudConfigured()) {
         await pullFromCloud(false);
         if (cloudConfig.autoPoll) {
@@ -771,7 +709,6 @@
       }
     });
 
-    // Check if opened via a Magic Setup Link (#bin=...&key=...)
     function checkMagicHashConfig() {
       try {
         const hash = window.location.hash;
@@ -791,8 +728,6 @@
             lastSyncedAt: null
           };
           localStorage.setItem(STORAGE_KEYS.CLOUD_CONFIG, JSON.stringify(updatedConfig));
-
-          // Strip sensitive credentials from URL bar cleanly
           history.replaceState(null, '', window.location.pathname + window.location.search);
           setTimeout(() => showToast('☁️ Cloud Sync auto-configured from magic link!', 'success'), 400);
         }
@@ -877,7 +812,6 @@
       pushToCloud();
     }
 
-    // ==================== JSONBIN.IO CLOUD SYNC ENGINE ====================
     function isCloudConfigured() {
       return Boolean(cloudConfig.apiKey && cloudConfig.binId);
     }
@@ -940,7 +874,6 @@
       };
     }
 
-    // Safe Merge Helper: Prevents offline device from wiping newer sales/expenses in cloud
     function mergeCloudAndLocal(remoteRecord) {
       if (!remoteRecord || typeof remoteRecord !== 'object') return false;
 
@@ -1215,14 +1148,9 @@
       if (!isCloudConfigured()) return;
       const magicUrl = getMagicSetupUrl();
       const msg = encodeURIComponent(
-        `🍹 *Spotlight Natural Juice — Live Sales & Stock Tracker*
-
-` +
-        `Tap this magic link on your phone to connect automatically to our live cloud sync:
-${magicUrl}
-
-` +
-        `_(After opening, tap Share ↑ → "Add to Home Screen" so it stays on your phone like an app!)_`
+        '🍹 *Spotlight Natural Juice — Live Sales & Stock Tracker*\n\n' +
+        'Tap this magic link on your phone to connect automatically to our live cloud sync:\n' + magicUrl + '\n\n' +
+        '_(After opening, tap Share ↑ → "Add to Home Screen" so it stays on your phone like an app!)_'
       );
       window.open(`https://wa.me/?text=${msg}`, '_blank');
     }
@@ -1270,7 +1198,6 @@ ${magicUrl}
       if (el) el.textContent = now.toLocaleDateString('en-GH', opts);
     }
 
-    // Custom Toast Notification (No alert())
     function showToast(message, type = 'success') {
       const container = document.getElementById('toast-container');
       const toast = document.createElement('div');
@@ -1289,7 +1216,6 @@ ${magicUrl}
       }, 2800);
     }
 
-    // Setup Event Listeners
     function setupEventListeners() {
       document.querySelectorAll('[data-tab]').forEach(btn => {
         btn.addEventListener('click', () => switchTab(btn.dataset.tab));
@@ -1385,7 +1311,6 @@ ${magicUrl}
       renderExpenses();
     }
 
-    // ==================== POS & CART FUNCTIONS ====================
     function renderPOSGrid() {
       const grid = document.getElementById('pos-product-grid');
       const query = document.getElementById('pos-search').value.toLowerCase().trim();
@@ -1595,7 +1520,6 @@ ${magicUrl}
       renderAll();
     }
 
-    // ==================== DASHBOARD & ANALYTICS ====================
     function isSameDay(d1, d2) {
       return d1.getFullYear() === d2.getFullYear() &&
              d1.getMonth() === d2.getMonth() &&
@@ -1758,7 +1682,6 @@ ${magicUrl}
       renderAll();
     }
 
-    // ==================== STOCK & PRICE MANAGER ====================
     function updateLowStockBadges() {
       const lowCount = products.filter(p => p.stock <= 5).length;
       const deskBadge = document.getElementById('low-stock-badge-desktop');
@@ -1901,7 +1824,6 @@ ${magicUrl}
       renderAll();
     }
 
-    // ==================== EXPENSES & NET PROFIT ====================
     function addExpense(e) {
       e.preventDefault();
       const category = document.getElementById('exp-category').value;
@@ -1970,7 +1892,6 @@ ${magicUrl}
       }).join('');
     }
 
-    // ==================== WHATSAPP REPORT & CSV EXPORT ====================
     function generateWhatsAppSummary() {
       const now = new Date();
       const dateStr = now.toLocaleDateString('en-GH', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
@@ -1995,11 +1916,11 @@ ${magicUrl}
       const totalExp = todayExpenses.reduce((sum, e) => sum + e.amount, 0);
       const netProfit = totalRev - totalExp;
 
-      let lines = [
-        `🍹 *SPOTLIGHT NATURAL JUICE*`,
-        `📍 Tema Community 22 | 📞 0597282339`,
+      const lines = [
+        '🍹 *SPOTLIGHT NATURAL JUICE*',
+        '📍 Tema Community 22 | 📞 0597282339',
         `📅 *Daily Sales & Stock Report* (${dateStr})`,
-        `--------------------------------`,
+        '--------------------------------',
         `💰 *Total Revenue:* ${formatGHS(totalRev)}`,
         `🧴 *Bottles/Pouches Sold:* ${totalUnits} units`,
         `   • Cash: ${formatGHS(cash)}`,
@@ -2007,29 +1928,28 @@ ${magicUrl}
         `   • Credit/Pending: ${formatGHS(credit)}`,
         `🧾 *Today's Expenses:* ${formatGHS(totalExp)}`,
         `📈 *Net Daily Profit:* ${formatGHS(netProfit)}`,
-        `--------------------------------`,
-        `*FLAVORS SOLD TODAY:*`
+        '--------------------------------',
+        '*FLAVORS SOLD TODAY:*'
       ];
 
       const soldEntries = Object.entries(itemBreakdown);
       if (soldEntries.length === 0) {
-        lines.push(`• No sales logged yet today.`);
+        lines.push('• No sales logged yet today.');
       } else {
         soldEntries.forEach(([name, qty]) => lines.push(`• ${name}: ${qty}`));
       }
 
-      lines.push(`--------------------------------`);
-      lines.push(`*REMAINING STOCK:*`);
+      lines.push('--------------------------------');
+      lines.push('*REMAINING STOCK:*');
       products.forEach(p => {
         const warn = p.stock <= 5 ? ' ⚠️' : '';
         lines.push(`• ${p.name}: ${p.stock} left${warn}`);
       });
 
-      lines.push(`--------------------------------`);
-      lines.push(`_Pure Goodness in Every Sip ✨ (@TILDA MERYA)_`);
+      lines.push('--------------------------------');
+      lines.push('_Pure Goodness in Every Sip ✨ (@TILDA MERYA)_');
 
-      return lines.join('
-');
+      return lines.join('\n');
     }
 
     function openReportModal() {
@@ -2075,8 +1995,7 @@ ${magicUrl}
         ].join(',');
       });
 
-      const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows].join('
-');
+      const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows].join('\n');
       const encodedUri = encodeURI(csvContent);
       const link = document.createElement('a');
       link.setAttribute('href', encodedUri);
@@ -2087,7 +2006,6 @@ ${magicUrl}
       showToast('CSV spreadsheet downloaded!', 'success');
     }
 
-    // ==================== MODALS & RESET ====================
     function openModal(id) {
       const m = document.getElementById(id);
       m.classList.remove('hidden');
