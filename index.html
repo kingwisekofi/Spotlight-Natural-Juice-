@@ -3,6 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Spotlight POS" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23880E4F'/%3E%3Cpath d='M101 52L124 22L139 30' stroke='%234ADE80' stroke-width='12' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3Cpath d='M48 68H132L120 154C119.2 160.4 114 165 107.6 165H72.4C66 165 60.8 160.4 60 154L48 68Z' fill='%23F59E0B' stroke='%23FFFFFF' stroke-width='8'/%3E%3Cpath d='M40 68C40 54.8 62 45 90 45C118 45 140 54.8 140 68H40Z' fill='%23FFF8FA' stroke='%23FFFFFF' stroke-width='8'/%3E%3C/svg%3E" />
   <title>Spotlight Natural Juice — Sales & Stock Tracker</title>
   <!-- Google Fonts: Inter & Plus Jakarta Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -711,6 +715,14 @@
 
     const JSONBIN_BASE_URL = 'https://api.jsonbin.io/v3/b';
 
+    // Default Cloud Credentials so iOS Home Screen / fresh browser sessions stay synced
+    const DEFAULT_CLOUD_CONFIG = {
+      apiKey: '$2a$10$EQueRDn8UeTLOAxC80QQXO0jpKomw6CVVJNKNvtXamS13ZQqaClpe',
+      binId: '6b086928f735607f31b61033',
+      autoPoll: false,
+      lastSyncedAt: null
+    };
+
     // Pre-loaded 11 Flavor & Packaging Options from Spotlight Natural Juice Labels
     const DEFAULT_PRODUCTS = [
       { id: 'sobolo-pouch', name: 'Sobolo (350ml Spout Pouch)', category: 'Sobolo', ingredients: 'Sobolo (Hibiscus)', price: 15.00, stock: 24, color: '#880E4F', icon: '🧃' },
@@ -736,12 +748,7 @@
     let dashboardPeriod = 'today';
 
     // Cloud Sync State
-    let cloudConfig = {
-      apiKey: '',
-      binId: '',
-      autoPoll: false,
-      lastSyncedAt: null
-    };
+    let cloudConfig = { ...DEFAULT_CLOUD_CONFIG };
     let localLastUpdated = null;
     let isSyncing = false;
     let autoPollTimer = null;
@@ -777,9 +784,10 @@
         if (binId && apiKey) {
           const existing = JSON.parse(localStorage.getItem(STORAGE_KEYS.CLOUD_CONFIG) || '{}');
           const updatedConfig = {
+            ...DEFAULT_CLOUD_CONFIG,
+            ...existing,
             apiKey,
             binId,
-            autoPoll: existing.autoPoll || false,
             lastSyncedAt: null
           };
           localStorage.setItem(STORAGE_KEYS.CLOUD_CONFIG, JSON.stringify(updatedConfig));
@@ -807,7 +815,15 @@
         localLastUpdated = savedTimestamp || null;
 
         if (savedCloud) {
-          cloudConfig = { ...cloudConfig, ...JSON.parse(savedCloud) };
+          const parsedCloud = JSON.parse(savedCloud);
+          cloudConfig = {
+            ...DEFAULT_CLOUD_CONFIG,
+            ...parsedCloud,
+            apiKey: parsedCloud.apiKey || DEFAULT_CLOUD_CONFIG.apiKey,
+            binId: parsedCloud.binId || DEFAULT_CLOUD_CONFIG.binId
+          };
+        } else {
+          cloudConfig = { ...DEFAULT_CLOUD_CONFIG };
         }
 
         if (!savedProducts) {
@@ -816,6 +832,7 @@
       } catch (e) {
         console.error('Storage error:', e);
         products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+        cloudConfig = { ...DEFAULT_CLOUD_CONFIG };
       }
     }
 
@@ -871,7 +888,6 @@
       if (includeContentType) {
         headers['Content-Type'] = 'application/json';
       }
-      // Support both X-Master-Key and X-Access-Key seamlessly
       headers['X-Master-Key'] = key;
       return headers;
     }
@@ -931,12 +947,10 @@
       const remoteUpdated = remoteRecord.lastUpdated ? new Date(remoteRecord.lastUpdated).getTime() : 0;
       const localUpdated = localLastUpdated ? new Date(localLastUpdated).getTime() : 0;
 
-      // Merge Sales by unique ID (union of both devices so zero sales are ever lost)
       const remoteSales = Array.isArray(remoteRecord.sales) ? remoteRecord.sales : [];
       const salesMap = new Map();
       remoteSales.forEach(s => salesMap.set(s.id, s));
       sales.forEach(s => {
-        // If remote is newer, trust remote paymentMethod (e.g., settled credit), otherwise keep local
         if (!salesMap.has(s.id) || localUpdated > remoteUpdated) {
           salesMap.set(s.id, s);
         }
@@ -945,7 +959,6 @@
         (a, b) => new Date(b.timestamp) - new Date(a.timestamp)
       );
 
-      // Merge Expenses by unique ID
       const remoteExpenses = Array.isArray(remoteRecord.expenses) ? remoteRecord.expenses : [];
       const expMap = new Map();
       remoteExpenses.forEach(e => expMap.set(e.id, e));
@@ -956,7 +969,6 @@
         (a, b) => new Date(b.timestamp) - new Date(a.timestamp)
       );
 
-      // For products/stock, take whichever snapshot has the newer timestamp
       let mergedProducts = products;
       if (Array.isArray(remoteRecord.products) && remoteRecord.products.length > 0) {
         if (remoteUpdated >= localUpdated || !localLastUpdated) {
@@ -1035,7 +1047,6 @@
 
         mergeCloudAndLocal(record);
 
-        // If local device had newer offline sales that cloud didn't have yet, push merged result back up
         if (localUpdated > remoteUpdated) {
           isSyncing = false;
           await pushToCloud(true);
@@ -1204,9 +1215,14 @@
       if (!isCloudConfigured()) return;
       const magicUrl = getMagicSetupUrl();
       const msg = encodeURIComponent(
-        `🍹 *Spotlight Natural Juice — Live Sales & Stock Tracker*\n\n` +
-        `Tap this magic link on your phone to connect automatically to our live cloud sync:\n${magicUrl}\n\n` +
-        `_(After opening, tap your browser menu ⋮ → "Add to Home Screen" so it stays on your phone like an app!)_`
+        `🍹 *Spotlight Natural Juice — Live Sales & Stock Tracker*
+
+` +
+        `Tap this magic link on your phone to connect automatically to our live cloud sync:
+${magicUrl}
+
+` +
+        `_(After opening, tap Share ↑ → "Add to Home Screen" so it stays on your phone like an app!)_`
       );
       window.open(`https://wa.me/?text=${msg}`, '_blank');
     }
@@ -1275,15 +1291,12 @@
 
     // Setup Event Listeners
     function setupEventListeners() {
-      // Tab navigation (Desktop & Mobile)
       document.querySelectorAll('[data-tab]').forEach(btn => {
         btn.addEventListener('click', () => switchTab(btn.dataset.tab));
       });
 
-      // POS Search
       document.getElementById('pos-search').addEventListener('input', renderPOSGrid);
 
-      // POS Category Pills
       document.querySelectorAll('#pos-filter-pills .cat-pill').forEach(pill => {
         pill.addEventListener('click', () => {
           document.querySelectorAll('#pos-filter-pills .cat-pill').forEach(p => {
@@ -1297,7 +1310,6 @@
         });
       });
 
-      // Payment Method Buttons
       document.querySelectorAll('#payment-method-group .pay-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           selectedPaymentMethod = btn.dataset.method;
@@ -1314,7 +1326,6 @@
         });
       });
 
-      // Dashboard Period Filter
       document.querySelectorAll('#period-filter-group .period-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           document.querySelectorAll('#period-filter-group .period-btn').forEach(b => {
@@ -1328,7 +1339,6 @@
         });
       });
 
-      // Auto-pull latest data when user switches back to the app tab/window
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible' && isCloudConfigured() && !isSyncing) {
           pullFromCloud(false);
@@ -1340,7 +1350,6 @@
       document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
       document.getElementById(`tab-${tabName}`).classList.remove('hidden');
 
-      // Update Desktop Nav styles
       document.querySelectorAll('#desktop-nav .nav-btn').forEach(btn => {
         if (btn.dataset.tab === tabName) {
           btn.classList.add('bg-berry-50', 'text-berry-700');
@@ -1349,7 +1358,6 @@
         }
       });
 
-      // Update Mobile Nav styles
       document.querySelectorAll('#mobile-nav .mob-nav-btn').forEach(btn => {
         if (btn.dataset.tab === tabName) {
           btn.classList.add('text-berry-600', 'font-bold');
@@ -1366,7 +1374,6 @@
     }
 
     function renderAll() {
-      // Set initial desktop nav active state
       const activeDesk = document.querySelector('#desktop-nav .nav-btn[data-tab="pos"]');
       if (activeDesk) activeDesk.classList.add('bg-berry-50', 'text-berry-700');
 
@@ -1549,7 +1556,6 @@
       let grandTotal = 0;
       let totalUnits = 0;
 
-      // Validate and deduct stock
       for (const item of cart) {
         const prod = products.find(p => p.id === item.productId);
         if (!prod || prod.stock < item.qty) {
@@ -1582,7 +1588,6 @@
       sales.unshift(newSale);
       saveAllLocalAndSync();
 
-      // Reset cart & note
       cart = [];
       document.getElementById('customer-note').value = '';
 
@@ -1642,7 +1647,6 @@
       const totalExp = filteredExpenses.reduce((sum, e) => sum + e.amount, 0);
       const netProfit = totalRev - totalExp;
 
-      // Update KPI Cards
       document.getElementById('kpi-revenue').textContent = formatGHS(totalRev);
       document.getElementById('kpi-orders-count').textContent = `${filteredSales.length} completed orders`;
       document.getElementById('kpi-units').textContent = totalUnits;
@@ -1650,7 +1654,6 @@
       document.getElementById('kpi-profit').className = `font-display font-extrabold text-xl sm:text-2xl mt-1 ${netProfit >= 0 ? 'text-botanical-600' : 'text-rose-600'}`;
       document.getElementById('kpi-expenses-sub').textContent = `Expenses: ${formatGHS(totalExp)}`;
 
-      // Payment Breakdown
       document.getElementById('pay-cash-total').textContent = formatGHS(cashTotal);
       document.getElementById('pay-cash-count').textContent = `${cashCount} orders`;
       document.getElementById('pay-momo-total').textContent = formatGHS(momoTotal);
@@ -1658,7 +1661,6 @@
       document.getElementById('pay-credit-total').textContent = formatGHS(creditTotal);
       document.getElementById('pay-credit-count').textContent = `${creditCount} orders`;
 
-      // Flavor Ranking
       const sortedFlavors = Object.entries(flavorCounts).sort((a, b) => b[1].qty - a[1].qty);
       const bestSellerEl = document.getElementById('kpi-bestseller');
       const bestSellerQtyEl = document.getElementById('kpi-bestseller-qty');
@@ -1692,7 +1694,6 @@
         }).join('');
       }
 
-      // Transaction History
       const txList = document.getElementById('transactions-list');
       document.getElementById('tx-history-count').textContent = `${filteredSales.length} records`;
 
@@ -1746,7 +1747,6 @@
       if (idx === -1) return;
       const sale = sales[idx];
 
-      // Restore sold quantities back to inventory
       sale.items.forEach(item => {
         const prod = products.find(p => p.id === item.productId);
         if (prod) prod.stock += item.qty;
@@ -1810,7 +1810,6 @@
             </div>
 
             <div class="grid grid-cols-12 gap-2 items-center pt-2 border-t border-slate-100">
-              <!-- Inline Price Editor -->
               <div class="col-span-5 flex items-center gap-1 bg-slate-50 px-2 py-1.5 rounded-xl border border-slate-200">
                 <span class="text-xs font-bold text-slate-500">GH₵</span>
                 <input type="number" step="0.5" min="0" value="${p.price.toFixed(2)}" 
@@ -1818,7 +1817,6 @@
                   class="w-full text-xs font-extrabold text-berry-600 bg-transparent focus:outline-none" />
               </div>
 
-              <!-- Quick Restock Buttons -->
               <div class="col-span-7 flex items-center justify-end gap-1">
                 <button onclick="quickRestock('${p.id}', -1)" class="px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">-1</button>
                 <button onclick="quickRestock('${p.id}', 10)" class="px-2.5 py-1.5 rounded-lg bg-botanical-50 hover:bg-botanical-100 text-botanical-700 text-xs font-bold cursor-pointer">+10</button>
@@ -2030,7 +2028,8 @@
       lines.push(`--------------------------------`);
       lines.push(`_Pure Goodness in Every Sip ✨ (@TILDA MERYA)_`);
 
-      return lines.join('\n');
+      return lines.join('
+');
     }
 
     function openReportModal() {
@@ -2076,7 +2075,8 @@
         ].join(',');
       });
 
-      const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows].join('\n');
+      const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows].join('
+');
       const encodedUri = encodeURI(csvContent);
       const link = document.createElement('a');
       link.setAttribute('href', encodedUri);
