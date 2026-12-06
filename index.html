@@ -7,11 +7,12 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Spotlight POS" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23880E4F'/%3E%3Cpath d='M101 52L124 22L139 30' stroke='%234ADE80' stroke-width='12' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3Cpath d='M48 68H132L120 154C119.2 160.4 114 165 107.6 165H72.4C66 165 60.8 160.4 60 154L48 68Z' fill='%23F59E0B' stroke='%23FFFFFF' stroke-width='8'/%3E%3Cpath d='M40 68C40 54.8 62 45 90 45C118 45 140 54.8 140 68H40Z' fill='%23FFF8FA' stroke='%23FFFFFF' stroke-width='8'/%3E%3C/svg%3E" />
-  <title>Spotlight Natural Juice — Sales & Stock Tracker</title>
+  <title>Spotlight Natural Juice — Sales, Stock & Bulk Orders</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -65,402 +66,612 @@
     .animate-pop {
       animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
+    #qr-code-target img, #qr-code-target canvas {
+      margin: 0 auto;
+      border-radius: 12px;
+    }
   </style>
 </head>
 <body class="text-slate-800 antialiased pb-24 md:pb-12">
 
   <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none flex flex-col gap-2"></div>
 
-  <header class="bg-gradient-to-r from-[#880E4F] via-[#D81B60] to-[#AD1457] text-white shadow-lg sticky top-0 z-30">
-    <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-      <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-2xl bg-white/95 p-1.5 shadow-md flex items-center justify-center shrink-0">
-          <svg viewBox="0 0 48 48" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M27 14L33 6L37 8" stroke="#2E7D32" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M13 18H35L32 41C31.8 42.7 30.4 44 28.7 44H19.3C17.6 44 16.2 42.7 16 41L13 18Z" fill="#F59E0B" stroke="#2E7D32" stroke-width="2.5"/>
-            <path d="M11 18C11 14.5 16.8 12 24 12C31.2 12 37 14.5 37 18H11Z" fill="#FFF8FA" stroke="#2E7D32" stroke-width="2.5"/>
-            <path d="M24 10C24 10 20 5 15 7C17 11 22 11 24 10Z" fill="#2E7D32"/>
-            <path d="M25 10C25 10 29 4 34 6C32 10 27 11 25 10Z" fill="#D81B60"/>
-          </svg>
-        </div>
-        <div>
-          <div class="flex items-center gap-2 flex-wrap">
+  <!-- ========================================================= -->
+  <!-- ADMIN / POS VIEW (HIDDEN WHEN CLIENT OPENS #order LINK)   -->
+  <!-- ========================================================= -->
+  <div id="admin-app-shell">
+    <header class="bg-gradient-to-r from-[#880E4F] via-[#D81B60] to-[#AD1457] text-white shadow-lg sticky top-0 z-30">
+      <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-white/95 p-1.5 shadow-md flex items-center justify-center shrink-0">
+            <svg viewBox="0 0 48 48" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M27 14L33 6L37 8" stroke="#2E7D32" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M13 18H35L32 41C31.8 42.7 30.4 44 28.7 44H19.3C17.6 44 16.2 42.7 16 41L13 18Z" fill="#F59E0B" stroke="#2E7D32" stroke-width="2.5"/>
+              <path d="M11 18C11 14.5 16.8 12 24 12C31.2 12 37 14.5 37 18H11Z" fill="#FFF8FA" stroke="#2E7D32" stroke-width="2.5"/>
+              <path d="M24 10C24 10 20 5 15 7C17 11 22 11 24 10Z" fill="#2E7D32"/>
+              <path d="M25 10C25 10 29 4 34 6C32 10 27 11 25 10Z" fill="#D81B60"/>
+            </svg>
+          </div>
+          <div>
             <h1 class="font-display font-extrabold text-base sm:text-lg tracking-tight leading-tight">
               Spotlight Natural Juice — Sales & Stock Tracker
             </h1>
+            <p class="text-xs text-pink-100 font-medium mt-0.5">
+              Tema Community 22 • 100% Organic • 350ML
+            </p>
           </div>
-          <p class="text-xs text-pink-100 font-medium mt-0.5">
-            Tema Community 22 • 100% Organic • 350ML
-          </p>
+        </div>
+
+        <div class="flex items-center justify-between sm:justify-end gap-2 text-xs flex-wrap">
+          <span class="hidden xl:inline-block bg-white/15 backdrop-blur-sm px-2.5 py-1 rounded-full font-medium text-pink-50 border border-white/20">
+            📞 0597282339 • @TILDA MERYA
+          </span>
+
+          <button onclick="openBulkQrModal()" class="bg-amber-400 hover:bg-amber-300 active:scale-95 transition text-slate-950 font-extrabold px-3 py-1.5 rounded-xl shadow-sm flex items-center gap-1.5 cursor-pointer">
+            <span>📲 Bulk QR</span>
+          </button>
+
+          <button onclick="openCloudModal()" id="cloud-status-btn" class="bg-white/15 hover:bg-white/25 active:scale-95 transition backdrop-blur-sm px-2.5 py-1.5 rounded-xl font-semibold text-white border border-white/25 flex items-center gap-1.5 cursor-pointer">
+            <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-amber-300"></span>
+            <span id="cloud-status-text">Local Only</span>
+          </button>
+
+          <button onclick="manualSyncNow()" id="sync-now-btn" title="Pull & Sync Latest Cloud Data" class="hidden bg-white/15 hover:bg-white/25 active:scale-95 transition p-1.5 rounded-xl border border-white/25 text-white cursor-pointer">
+            <svg id="sync-now-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          </button>
+
+          <button onclick="openReportModal()" class="bg-[#2E7D32] hover:bg-[#1B5E20] active:scale-95 transition text-white font-semibold px-3 py-1.5 rounded-xl shadow-sm flex items-center gap-1.5 cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+            <span>Report</span>
+          </button>
         </div>
       </div>
 
-      <div class="flex items-center justify-between sm:justify-end gap-2 text-xs">
-        <span class="hidden lg:inline-block bg-white/15 backdrop-blur-sm px-2.5 py-1 rounded-full font-medium text-pink-50 border border-white/20">
-          📞 0597282339 • @TILDA MERYA
-        </span>
-
-        <button onclick="openCloudModal()" id="cloud-status-btn" class="bg-white/15 hover:bg-white/25 active:scale-95 transition backdrop-blur-sm px-2.5 py-1.5 rounded-xl font-semibold text-white border border-white/25 flex items-center gap-1.5 cursor-pointer">
-          <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-amber-300"></span>
-          <span id="cloud-status-text">Local Only</span>
-        </button>
-
-        <button onclick="manualSyncNow()" id="sync-now-btn" title="Pull & Sync Latest Cloud Data" class="hidden bg-white/15 hover:bg-white/25 active:scale-95 transition p-1.5 rounded-xl border border-white/25 text-white cursor-pointer">
-          <svg id="sync-now-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-        </button>
-
-        <button onclick="openReportModal()" class="bg-[#2E7D32] hover:bg-[#1B5E20] active:scale-95 transition text-white font-semibold px-3 py-1.5 rounded-xl shadow-sm flex items-center gap-1.5 cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
-          <span>Report</span>
-        </button>
-      </div>
-    </div>
-
-    <nav class="hidden md:block bg-white/95 text-slate-700 border-b border-pink-100">
-      <div class="max-w-6xl mx-auto px-4 flex items-center justify-between">
-        <div class="flex space-x-2 py-2" id="desktop-nav">
-          <button data-tab="pos" class="nav-btn active px-4 py-2 rounded-xl font-semibold text-sm flex items-center gap-2 transition cursor-pointer">
-            <span>🛒</span> Quick POS / Log Sale
-          </button>
-          <button data-tab="dashboard" class="nav-btn px-4 py-2 rounded-xl font-semibold text-sm flex items-center gap-2 transition cursor-pointer">
-            <span>📊</span> Sales Dashboard
-          </button>
-          <button data-tab="inventory" class="nav-btn px-4 py-2 rounded-xl font-semibold text-sm flex items-center gap-2 transition cursor-pointer">
-            <span>📦</span> Stock & Prices
-            <span id="low-stock-badge-desktop" class="hidden bg-amber-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">0</span>
-          </button>
-          <button data-tab="expenses" class="nav-btn px-4 py-2 rounded-xl font-semibold text-sm flex items-center gap-2 transition cursor-pointer">
-            <span>🧾</span> Expenses & Profit
-          </button>
+      <nav class="hidden md:block bg-white/95 text-slate-700 border-b border-pink-100">
+        <div class="max-w-6xl mx-auto px-4 flex items-center justify-between">
+          <div class="flex space-x-1.5 py-2" id="desktop-nav">
+            <button data-tab="pos" class="nav-btn active px-3.5 py-2 rounded-xl font-semibold text-sm flex items-center gap-2 transition cursor-pointer">
+              <span>🛒</span> Quick POS
+            </button>
+            <button data-tab="bulk" class="nav-btn px-3.5 py-2 rounded-xl font-semibold text-sm flex items-center gap-2 transition cursor-pointer">
+              <span>📅</span> Bulk Orders
+              <span id="bulk-badge-desktop" class="hidden bg-berry-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">0</span>
+            </button>
+            <button data-tab="dashboard" class="nav-btn px-3.5 py-2 rounded-xl font-semibold text-sm flex items-center gap-2 transition cursor-pointer">
+              <span>📊</span> Dashboard
+            </button>
+            <button data-tab="inventory" class="nav-btn px-3.5 py-2 rounded-xl font-semibold text-sm flex items-center gap-2 transition cursor-pointer">
+              <span>📦</span> Stock & Prices
+              <span id="low-stock-badge-desktop" class="hidden bg-amber-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">0</span>
+            </button>
+            <button data-tab="expenses" class="nav-btn px-3.5 py-2 rounded-xl font-semibold text-sm flex items-center gap-2 transition cursor-pointer">
+              <span>🧾</span> Expenses
+            </button>
+          </div>
+          <div class="text-xs text-slate-500 font-medium" id="current-date-display"></div>
         </div>
-        <div class="text-xs text-slate-500 font-medium" id="current-date-display"></div>
-      </div>
-    </nav>
-  </header>
+      </nav>
+    </header>
 
-  <main class="max-w-6xl mx-auto px-3 sm:px-4 pt-4">
+    <main class="max-w-6xl mx-auto px-3 sm:px-4 pt-4">
 
-    <!-- TAB 1: QUICK POS / LOG SALE -->
-    <section id="tab-pos" class="tab-section">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        <div class="lg:col-span-7 space-y-3">
-          <div class="bg-white p-3 rounded-2xl shadow-sm border border-pink-100 space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
-              <div class="relative flex-1">
-                <input type="text" id="pos-search" placeholder="Search flavor (e.g., Sobolo, Pineapple, Ginger)..." 
-                  class="w-full pl-9 pr-3 py-2 text-sm bg-berry-50 border border-pink-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-berry-600" />
-                <svg class="w-4 h-4 text-berry-600 absolute left-3 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"/></svg>
+      <!-- TAB 1: QUICK POS / LOG SALE -->
+      <section id="tab-pos" class="tab-section">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <div class="lg:col-span-7 space-y-3">
+            <div class="bg-white p-3 rounded-2xl shadow-sm border border-pink-100 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="relative flex-1">
+                  <input type="text" id="pos-search" placeholder="Search flavor (e.g., Sobolo, Pineapple, Ginger)..." 
+                    class="w-full pl-9 pr-3 py-2 text-sm bg-berry-50 border border-pink-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-berry-600" />
+                  <svg class="w-4 h-4 text-berry-600 absolute left-3 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"/></svg>
+                </div>
+                <button onclick="switchTab('inventory')" class="text-xs font-semibold text-botanical-600 bg-botanical-50 hover:bg-botanical-100 px-3 py-2 rounded-xl whitespace-nowrap transition cursor-pointer">
+                  + Restock
+                </button>
               </div>
-              <button onclick="switchTab('inventory')" class="text-xs font-semibold text-botanical-600 bg-botanical-50 hover:bg-botanical-100 px-3 py-2 rounded-xl whitespace-nowrap transition cursor-pointer">
-                + Restock
+
+              <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5" id="pos-filter-pills">
+                <button data-cat="All" id="pill-cat-all" class="cat-pill active px-3 py-1 rounded-full text-xs font-semibold bg-berry-600 text-white cursor-pointer">All (11)</button>
+                <button data-cat="Sobolo" class="cat-pill px-3 py-1 rounded-full text-xs font-semibold bg-pink-50 text-berry-700 hover:bg-pink-100 cursor-pointer">Sobolo</button>
+                <button data-cat="Pineapple" class="cat-pill px-3 py-1 rounded-full text-xs font-semibold bg-pink-50 text-berry-700 hover:bg-pink-100 cursor-pointer">Pineapple Blends</button>
+                <button data-cat="Mango" class="cat-pill px-3 py-1 rounded-full text-xs font-semibold bg-pink-50 text-berry-700 hover:bg-pink-100 cursor-pointer">Mango Blends</button>
+              </div>
+            </div>
+
+            <div id="pos-product-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+          </div>
+
+          <div class="lg:col-span-5 bg-white rounded-2xl shadow-md border border-pink-100 p-4 lg:sticky lg:top-28">
+            <div class="flex items-center justify-between border-b border-pink-100 pb-3 mb-3">
+              <div class="flex items-center gap-2">
+                <span class="w-8 h-8 rounded-xl bg-berry-100 text-berry-600 flex items-center justify-center font-bold">🛒</span>
+                <div>
+                  <h2 class="font-display font-bold text-base text-slate-900">Current Order</h2>
+                  <p class="text-[11px] text-slate-500">Tap flavors on left to add</p>
+                </div>
+              </div>
+              <button onclick="clearCart()" id="clear-cart-btn" class="text-xs font-semibold text-rose-600 hover:bg-rose-50 px-2.5 py-1 rounded-lg transition hidden cursor-pointer">
+                Clear All
               </button>
             </div>
 
-            <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5" id="pos-filter-pills">
-              <button data-cat="All" class="cat-pill active px-3 py-1 rounded-full text-xs font-semibold bg-berry-600 text-white cursor-pointer">All (11)</button>
-              <button data-cat="Sobolo" class="cat-pill px-3 py-1 rounded-full text-xs font-semibold bg-pink-50 text-berry-700 hover:bg-pink-100 cursor-pointer">Sobolo</button>
-              <button data-cat="Pineapple" class="cat-pill px-3 py-1 rounded-full text-xs font-semibold bg-pink-50 text-berry-700 hover:bg-pink-100 cursor-pointer">Pineapple Blends</button>
-              <button data-cat="Mango" class="cat-pill px-3 py-1 rounded-full text-xs font-semibold bg-pink-50 text-berry-700 hover:bg-pink-100 cursor-pointer">Mango Blends</button>
+            <div id="cart-items-container" class="space-y-2 max-h-64 overflow-y-auto pr-1 mb-4">
+              <div class="text-center py-8 text-slate-400">
+                <p class="text-3xl mb-1">🧃</p>
+                <p class="text-sm font-medium">No bottles selected yet</p>
+                <p class="text-xs">Tap any juice card to start a sale</p>
+              </div>
             </div>
-          </div>
 
-          <div id="pos-product-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
-        </div>
-
-        <div class="lg:col-span-5 bg-white rounded-2xl shadow-md border border-pink-100 p-4 lg:sticky lg:top-28">
-          <div class="flex items-center justify-between border-b border-pink-100 pb-3 mb-3">
-            <div class="flex items-center gap-2">
-              <span class="w-8 h-8 rounded-xl bg-berry-100 text-berry-600 flex items-center justify-center font-bold">🛒</span>
+            <div class="space-y-3 border-t border-pink-100 pt-3">
               <div>
-                <h2 class="font-display font-bold text-base text-slate-900">Current Order</h2>
-                <p class="text-[11px] text-slate-500">Tap flavors on left to add</p>
+                <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Payment Method</label>
+                <div class="grid grid-cols-3 gap-2" id="payment-method-group">
+                  <button type="button" data-method="Cash" class="pay-btn active py-2.5 px-2 rounded-xl border-2 border-botanical-600 bg-botanical-50 text-botanical-700 font-bold text-xs flex flex-col items-center gap-0.5 transition cursor-pointer">
+                    <span>💵 Cash</span>
+                  </button>
+                  <button type="button" data-method="MoMo" class="pay-btn py-2.5 px-2 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-bold text-xs flex flex-col items-center gap-0.5 transition cursor-pointer">
+                    <span>📱 MoMo</span>
+                  </button>
+                  <button type="button" data-method="Credit" class="pay-btn py-2.5 px-2 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-bold text-xs flex flex-col items-center gap-0.5 transition cursor-pointer">
+                    <span>⏳ Credit</span>
+                  </button>
+                </div>
               </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label class="text-xs font-bold text-slate-600 uppercase tracking-wider">Customer / Note</label>
+                  <div class="flex gap-1">
+                    <button type="button" onclick="setQuickNote('Walk-in')" class="text-[10px] bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-0.5 rounded-md font-medium cursor-pointer">Walk-in</button>
+                    <button type="button" onclick="setQuickNote('TikTok Order')" class="text-[10px] bg-pink-50 hover:bg-pink-100 text-berry-700 px-2 py-0.5 rounded-md font-medium cursor-pointer">TikTok</button>
+                    <button type="button" onclick="setQuickNote('Wholesale')" class="text-[10px] bg-amber-50 hover:bg-amber-100 text-amber-700 px-2 py-0.5 rounded-md font-medium cursor-pointer">Wholesale</button>
+                  </div>
+                </div>
+                <input type="text" id="customer-note" placeholder="e.g., Walk-in, Kwame, TikTok Order..." 
+                  class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-berry-600" />
+              </div>
+
+              <div class="bg-berry-50 rounded-2xl p-3.5 border border-pink-200">
+                <div class="flex items-center justify-between text-xs text-slate-600 mb-1">
+                  <span>Total Items:</span>
+                  <span id="cart-total-qty" class="font-bold text-slate-800">0 units</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="font-display font-bold text-slate-800">Total Amount:</span>
+                  <span id="cart-total-price" class="font-display font-extrabold text-2xl text-berry-600">GH₵ 0.00</span>
+                </div>
+              </div>
+
+              <button onclick="completeSale()" id="complete-sale-btn" class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-[#2E7D32] to-[#1B5E20] hover:from-[#1B5E20] hover:to-[#144718] active:scale-[0.99] text-white font-display font-bold text-base shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
+                <span>✅ Complete Sale & Deduct Stock</span>
+              </button>
             </div>
-            <button onclick="clearCart()" id="clear-cart-btn" class="text-xs font-semibold text-rose-600 hover:bg-rose-50 px-2.5 py-1 rounded-lg transition hidden cursor-pointer">
-              Clear All
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: BULK PRE-ORDERS MANAGEMENT -->
+      <section id="tab-bulk" class="tab-section hidden space-y-4">
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-pink-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 class="font-display font-bold text-lg text-slate-900">Client Bulk Pre-Orders (5+ Days Ahead)</h2>
+            <p class="text-xs text-slate-500">Orders placed via your QR screen or WhatsApp bulk order link sync here automatically.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="openBulkQrModal()" class="px-3.5 py-2 rounded-xl bg-berry-600 hover:bg-berry-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 cursor-pointer">
+              <span>📲 Show QR Code & Link</span>
+            </button>
+            <button onclick="shareBulkOrderLinkWhatsApp()" class="px-3.5 py-2 rounded-xl bg-[#25D366] hover:bg-[#1EBE5D] text-white text-xs font-bold shadow-sm flex items-center gap-1.5 cursor-pointer">
+              <span>💬 Send Link on WhatsApp</span>
             </button>
           </div>
+        </div>
 
-          <div id="cart-items-container" class="space-y-2 max-h-64 overflow-y-auto pr-1 mb-4">
-            <div class="text-center py-8 text-slate-400">
-              <p class="text-3xl mb-1">🧃</p>
-              <p class="text-sm font-medium">No bottles selected yet</p>
-              <p class="text-xs">Tap any juice card to start a sale</p>
-            </div>
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="bg-white p-3 rounded-2xl border border-pink-100 text-center">
+            <p class="text-[11px] font-semibold text-slate-500 uppercase">Pending Bulk</p>
+            <p id="bulk-stat-pending" class="font-display font-extrabold text-lg sm:text-xl text-amber-600 mt-0.5">0</p>
+          </div>
+          <div class="bg-white p-3 rounded-2xl border border-pink-100 text-center">
+            <p class="text-[11px] font-semibold text-slate-500 uppercase">Bottles to Prep</p>
+            <p id="bulk-stat-bottles" class="font-display font-extrabold text-lg sm:text-xl text-berry-600 mt-0.5">0</p>
+          </div>
+          <div class="bg-white p-3 rounded-2xl border border-pink-100 text-center">
+            <p class="text-[11px] font-semibold text-slate-500 uppercase">Expected Value</p>
+            <p id="bulk-stat-value" class="font-display font-extrabold text-lg sm:text-xl text-botanical-600 mt-0.5">GH₵ 0</p>
+          </div>
+        </div>
+
+        <div id="bulk-orders-list" class="space-y-3"></div>
+      </section>
+
+      <!-- TAB 3: SALES DASHBOARD -->
+      <section id="tab-dashboard" class="tab-section hidden space-y-4">
+        <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-pink-100 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-1.5 bg-berry-50 p-1 rounded-xl border border-pink-100" id="period-filter-group">
+            <button data-period="today" class="period-btn active px-3 py-1.5 rounded-lg text-xs font-bold bg-berry-600 text-white shadow-sm cursor-pointer">Today</button>
+            <button data-period="week" class="period-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-berry-700 cursor-pointer">This Week</button>
+            <button data-period="all" class="period-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-berry-700 cursor-pointer">All Time</button>
           </div>
 
-          <div class="space-y-3 border-t border-pink-100 pt-3">
-            <div>
-              <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Payment Method</label>
-              <div class="grid grid-cols-3 gap-2" id="payment-method-group">
-                <button type="button" data-method="Cash" class="pay-btn active py-2.5 px-2 rounded-xl border-2 border-botanical-600 bg-botanical-50 text-botanical-700 font-bold text-xs flex flex-col items-center gap-0.5 transition cursor-pointer">
-                  <span>💵 Cash</span>
-                </button>
-                <button type="button" data-method="MoMo" class="pay-btn py-2.5 px-2 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-bold text-xs flex flex-col items-center gap-0.5 transition cursor-pointer">
-                  <span>📱 MoMo</span>
-                </button>
-                <button type="button" data-method="Credit" class="pay-btn py-2.5 px-2 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-bold text-xs flex flex-col items-center gap-0.5 transition cursor-pointer">
-                  <span>⏳ Credit</span>
-                </button>
-              </div>
-            </div>
-
-            <div>
-              <div class="flex items-center justify-between mb-1">
-                <label class="text-xs font-bold text-slate-600 uppercase tracking-wider">Customer / Note</label>
-                <div class="flex gap-1">
-                  <button type="button" onclick="setQuickNote('Walk-in')" class="text-[10px] bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-0.5 rounded-md font-medium cursor-pointer">Walk-in</button>
-                  <button type="button" onclick="setQuickNote('TikTok Order')" class="text-[10px] bg-pink-50 hover:bg-pink-100 text-berry-700 px-2 py-0.5 rounded-md font-medium cursor-pointer">TikTok</button>
-                  <button type="button" onclick="setQuickNote('Wholesale')" class="text-[10px] bg-amber-50 hover:bg-amber-100 text-amber-700 px-2 py-0.5 rounded-md font-medium cursor-pointer">Wholesale</button>
-                </div>
-              </div>
-              <input type="text" id="customer-note" placeholder="e.g., Walk-in, Kwame, TikTok Order..." 
-                class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-berry-600" />
-            </div>
-
-            <div class="bg-berry-50 rounded-2xl p-3.5 border border-pink-200">
-              <div class="flex items-center justify-between text-xs text-slate-600 mb-1">
-                <span>Total Items:</span>
-                <span id="cart-total-qty" class="font-bold text-slate-800">0 units</span>
-              </div>
-              <div class="flex items-center justify-between">
-                <span class="font-display font-bold text-slate-800">Total Amount:</span>
-                <span id="cart-total-price" class="font-display font-extrabold text-2xl text-berry-600">GH₵ 0.00</span>
-              </div>
-            </div>
-
-            <button onclick="completeSale()" id="complete-sale-btn" class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-[#2E7D32] to-[#1B5E20] hover:from-[#1B5E20] hover:to-[#144718] active:scale-[0.99] text-white font-display font-bold text-base shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
-              <span>✅ Complete Sale & Deduct Stock</span>
+          <div class="flex items-center gap-2">
+            <button onclick="openReportModal()" class="px-3 py-2 rounded-xl bg-[#25D366] hover:bg-[#1EBE5D] text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition cursor-pointer">
+              <span>📲 WhatsApp Summary</span>
+            </button>
+            <button onclick="exportSalesCSV()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition cursor-pointer">
+              <span>📥 Export CSV</span>
             </button>
           </div>
         </div>
-      </div>
-    </section>
 
-    <!-- TAB 2: SALES DASHBOARD -->
-    <section id="tab-dashboard" class="tab-section hidden space-y-4">
-      <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-pink-100 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-1.5 bg-berry-50 p-1 rounded-xl border border-pink-100" id="period-filter-group">
-          <button data-period="today" class="period-btn active px-3 py-1.5 rounded-lg text-xs font-bold bg-berry-600 text-white shadow-sm cursor-pointer">Today</button>
-          <button data-period="week" class="period-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-berry-700 cursor-pointer">This Week</button>
-          <button data-period="all" class="period-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-berry-700 cursor-pointer">All Time</button>
-        </div>
-
-        <div class="flex items-center gap-2">
-          <button onclick="openReportModal()" class="px-3 py-2 rounded-xl bg-[#25D366] hover:bg-[#1EBE5D] text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition cursor-pointer">
-            <span>📲 WhatsApp Summary</span>
-          </button>
-          <button onclick="exportSalesCSV()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition cursor-pointer">
-            <span>📥 Export CSV</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div class="bg-white p-4 rounded-2xl shadow-sm border border-pink-100">
-          <p class="text-xs font-semibold text-slate-500 uppercase">Total Revenue</p>
-          <p id="kpi-revenue" class="font-display font-extrabold text-xl sm:text-2xl text-berry-600 mt-1">GH₵ 0.00</p>
-          <p id="kpi-orders-count" class="text-xs text-slate-500 mt-1">0 completed orders</p>
-        </div>
-
-        <div class="bg-white p-4 rounded-2xl shadow-sm border border-pink-100">
-          <p class="text-xs font-semibold text-slate-500 uppercase">Units Sold</p>
-          <p id="kpi-units" class="font-display font-extrabold text-xl sm:text-2xl text-botanical-600 mt-1">0</p>
-          <p class="text-xs text-slate-500 mt-1">350ml Bottles & Pouches</p>
-        </div>
-
-        <div class="bg-white p-4 rounded-2xl shadow-sm border border-pink-100">
-          <p class="text-xs font-semibold text-slate-500 uppercase">Net Profit (After Exp.)</p>
-          <p id="kpi-profit" class="font-display font-extrabold text-xl sm:text-2xl text-slate-900 mt-1">GH₵ 0.00</p>
-          <p id="kpi-expenses-sub" class="text-xs text-slate-500 mt-1">Expenses: GH₵ 0.00</p>
-        </div>
-
-        <div class="bg-gradient-to-br from-amber-50 to-orange-50 p-4 rounded-2xl shadow-sm border border-amber-200">
-          <div class="flex items-center justify-between">
-            <p class="text-xs font-bold text-amber-800 uppercase">🏆 Best Seller</p>
-          </div>
-          <p id="kpi-bestseller" class="font-display font-extrabold text-base sm:text-lg text-amber-900 mt-1 truncate">No sales yet</p>
-          <p id="kpi-bestseller-qty" class="text-xs text-amber-700 mt-1">0 units sold</p>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div class="lg:col-span-5 bg-white p-4 rounded-2xl shadow-sm border border-pink-100 space-y-3">
-          <h3 class="font-display font-bold text-sm text-slate-800 uppercase tracking-wider">Payment Breakdown</h3>
-          <div class="space-y-2.5">
-            <div class="p-3 rounded-xl bg-botanical-50 border border-botanical-100 flex items-center justify-between">
-              <div class="flex items-center gap-2">
-                <span class="text-lg">💵</span>
-                <div>
-                  <p class="text-sm font-bold text-botanical-700">Cash Payments</p>
-                  <p id="pay-cash-count" class="text-[11px] text-botanical-600">0 orders</p>
-                </div>
-              </div>
-              <p id="pay-cash-total" class="font-display font-extrabold text-base text-botanical-700">GH₵ 0.00</p>
-            </div>
-
-            <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between">
-              <div class="flex items-center gap-2">
-                <span class="text-lg">📱</span>
-                <div>
-                  <p class="text-sm font-bold text-amber-800">Mobile Money (MoMo)</p>
-                  <p id="pay-momo-count" class="text-[11px] text-amber-700">0 orders</p>
-                </div>
-              </div>
-              <p id="pay-momo-total" class="font-display font-extrabold text-base text-amber-800">GH₵ 0.00</p>
-            </div>
-
-            <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-between">
-              <div class="flex items-center gap-2">
-                <span class="text-lg">⏳</span>
-                <div>
-                  <p class="text-sm font-bold text-rose-800">Credit / Pending</p>
-                  <p id="pay-credit-count" class="text-[11px] text-rose-700">0 orders (Tap below to settle)</p>
-                </div>
-              </div>
-              <p id="pay-credit-total" class="font-display font-extrabold text-base text-rose-800">GH₵ 0.00</p>
-            </div>
-          </div>
-        </div>
-
-        <div class="lg:col-span-7 bg-white p-4 rounded-2xl shadow-sm border border-pink-100">
-          <h3 class="font-display font-bold text-sm text-slate-800 uppercase tracking-wider mb-3">Sales by Flavor & Packaging</h3>
-          <div id="flavor-ranking-list" class="space-y-2.5 max-h-64 overflow-y-auto pr-1"></div>
-        </div>
-      </div>
-
-      <div class="bg-white p-4 rounded-2xl shadow-sm border border-pink-100">
-        <div class="flex items-center justify-between mb-3">
-          <h3 class="font-display font-bold text-base text-slate-900">Recent Transactions</h3>
-          <span id="tx-history-count" class="text-xs font-semibold text-slate-500">0 records</span>
-        </div>
-        <div id="transactions-list" class="space-y-2.5"></div>
-      </div>
-    </section>
-
-    <!-- TAB 3: STOCK & PRICE MANAGER -->
-    <section id="tab-inventory" class="tab-section hidden space-y-4">
-      <div class="bg-white p-4 rounded-2xl shadow-sm border border-pink-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h2 class="font-display font-bold text-lg text-slate-900">Inventory & Pricing Manager</h2>
-          <p class="text-xs text-slate-500">Update bottle counts after production batches or adjust GH₵ unit prices.</p>
-        </div>
-        <div class="flex flex-wrap gap-2">
-          <button onclick="openAddProductModal()" class="px-3.5 py-2 rounded-xl bg-berry-600 hover:bg-berry-700 text-white text-xs font-bold shadow-sm transition cursor-pointer">
-            + Add New Flavor / Size
-          </button>
-          <button onclick="openResetModal()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer">
-            Reset / Demo Data
-          </button>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-3 gap-2.5">
-        <div class="bg-white p-3 rounded-2xl border border-pink-100 text-center">
-          <p class="text-[11px] font-semibold text-slate-500 uppercase">Total Stock</p>
-          <p id="inv-total-bottles" class="font-display font-extrabold text-lg sm:text-xl text-botanical-600 mt-0.5">0</p>
-        </div>
-        <div class="bg-white p-3 rounded-2xl border border-pink-100 text-center">
-          <p class="text-[11px] font-semibold text-slate-500 uppercase">Stock Value</p>
-          <p id="inv-total-value" class="font-display font-extrabold text-lg sm:text-xl text-berry-600 mt-0.5">GH₵ 0</p>
-        </div>
-        <div class="bg-white p-3 rounded-2xl border border-pink-100 text-center">
-          <p class="text-[11px] font-semibold text-slate-500 uppercase">Low Stock (&le;5)</p>
-          <p id="inv-low-count" class="font-display font-extrabold text-lg sm:text-xl text-amber-600 mt-0.5">0</p>
-        </div>
-      </div>
-
-      <div id="inventory-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
-    </section>
-
-    <!-- TAB 4: PRODUCTION & EXPENSES -->
-    <section id="tab-expenses" class="tab-section hidden space-y-4">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        <div class="lg:col-span-5 bg-white p-4 rounded-2xl shadow-sm border border-pink-100 space-y-3">
-          <h2 class="font-display font-bold text-base text-slate-900">Log Production / Operating Expense</h2>
-          <p class="text-xs text-slate-500">Track ingredients, bottles, labels, and ice to calculate true net profit.</p>
-
-          <form id="expense-form" onsubmit="addExpense(event)" class="space-y-3">
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Expense Category</label>
-              <select id="exp-category" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-berry-600">
-                <option value="Fresh Fruits (Pineapple, Mango, Watermelon)">🍍 Fresh Fruits (Pineapple, Mango, Watermelon)</option>
-                <option value="Sobolo Leaves, Ginger & Spices">🌺 Sobolo Leaves, Ginger & Spices</option>
-                <option value="Bottles, Pouches & Caps">🧴 Bottles, Pouches & Caps</option>
-                <option value="Sticker Labels & Packaging">🏷️ Sticker Labels & Packaging</option>
-                <option value="Ice, Cold Storage & Electricity">❄️ Ice, Cold Storage & Electricity</option>
-                <option value="Delivery & Transport">🛵 Delivery & Transport</option>
-                <option value="Other Expense">📦 Other Expense</option>
-              </select>
-            </div>
-
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Item Description / Note</label>
-              <input type="text" id="exp-note" required placeholder="e.g., 15 Sugar Pineapples + Fresh Ginger" 
-                class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-berry-600" />
-            </div>
-
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Amount Spent (GH₵)</label>
-              <input type="number" id="exp-amount" step="0.01" min="0.1" required placeholder="0.00" 
-                class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-berry-600 font-bold" />
-            </div>
-
-            <button type="submit" class="w-full py-3 rounded-xl bg-berry-600 hover:bg-berry-700 text-white font-bold text-sm shadow-sm transition cursor-pointer">
-              + Record Expense
-            </button>
-          </form>
-        </div>
-
-        <div class="lg:col-span-7 space-y-3">
-          <div class="bg-white p-4 rounded-2xl shadow-sm border border-pink-100 grid grid-cols-3 gap-2 text-center">
-            <div>
-              <p class="text-[11px] font-semibold text-slate-500 uppercase">Today's Sales</p>
-              <p id="exp-today-rev" class="font-display font-extrabold text-base sm:text-lg text-botanical-600">GH₵ 0.00</p>
-            </div>
-            <div>
-              <p class="text-[11px] font-semibold text-slate-500 uppercase">Today's Expenses</p>
-              <p id="exp-today-cost" class="font-display font-extrabold text-base sm:text-lg text-rose-600">GH₵ 0.00</p>
-            </div>
-            <div>
-              <p class="text-[11px] font-semibold text-slate-500 uppercase">Today's Net Profit</p>
-              <p id="exp-today-net" class="font-display font-extrabold text-base sm:text-lg text-slate-900">GH₵ 0.00</p>
-            </div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="bg-white p-4 rounded-2xl shadow-sm border border-pink-100">
+            <p class="text-xs font-semibold text-slate-500 uppercase">Total Revenue</p>
+            <p id="kpi-revenue" class="font-display font-extrabold text-xl sm:text-2xl text-berry-600 mt-1">GH₵ 0.00</p>
+            <p id="kpi-orders-count" class="text-xs text-slate-500 mt-1">0 completed orders</p>
           </div>
 
           <div class="bg-white p-4 rounded-2xl shadow-sm border border-pink-100">
-            <h3 class="font-display font-bold text-sm text-slate-800 uppercase tracking-wider mb-3">Logged Expenses</h3>
-            <div id="expenses-list" class="space-y-2 max-h-96 overflow-y-auto pr-1"></div>
+            <p class="text-xs font-semibold text-slate-500 uppercase">Units Sold</p>
+            <p id="kpi-units" class="font-display font-extrabold text-xl sm:text-2xl text-botanical-600 mt-1">0</p>
+            <p class="text-xs text-slate-500 mt-1">350ml Bottles & Pouches</p>
+          </div>
+
+          <div class="bg-white p-4 rounded-2xl shadow-sm border border-pink-100">
+            <p class="text-xs font-semibold text-slate-500 uppercase">Net Profit (After Exp.)</p>
+            <p id="kpi-profit" class="font-display font-extrabold text-xl sm:text-2xl text-slate-900 mt-1">GH₵ 0.00</p>
+            <p id="kpi-expenses-sub" class="text-xs text-slate-500 mt-1">Expenses: GH₵ 0.00</p>
+          </div>
+
+          <div class="bg-gradient-to-br from-amber-50 to-orange-50 p-4 rounded-2xl shadow-sm border border-amber-200">
+            <div class="flex items-center justify-between">
+              <p class="text-xs font-bold text-amber-800 uppercase">🏆 Best Seller</p>
+            </div>
+            <p id="kpi-bestseller" class="font-display font-extrabold text-base sm:text-lg text-amber-900 mt-1 truncate">No sales yet</p>
+            <p id="kpi-bestseller-qty" class="text-xs text-amber-700 mt-1">0 units sold</p>
           </div>
         </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-5 bg-white p-4 rounded-2xl shadow-sm border border-pink-100 space-y-3">
+            <h3 class="font-display font-bold text-sm text-slate-800 uppercase tracking-wider">Payment Breakdown</h3>
+            <div class="space-y-2.5">
+              <div class="p-3 rounded-xl bg-botanical-50 border border-botanical-100 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="text-lg">💵</span>
+                  <div>
+                    <p class="text-sm font-bold text-botanical-700">Cash Payments</p>
+                    <p id="pay-cash-count" class="text-[11px] text-botanical-600">0 orders</p>
+                  </div>
+                </div>
+                <p id="pay-cash-total" class="font-display font-extrabold text-base text-botanical-700">GH₵ 0.00</p>
+              </div>
+
+              <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="text-lg">📱</span>
+                  <div>
+                    <p class="text-sm font-bold text-amber-800">Mobile Money (MoMo)</p>
+                    <p id="pay-momo-count" class="text-[11px] text-amber-700">0 orders</p>
+                  </div>
+                </div>
+                <p id="pay-momo-total" class="font-display font-extrabold text-base text-amber-800">GH₵ 0.00</p>
+              </div>
+
+              <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="text-lg">⏳</span>
+                  <div>
+                    <p class="text-sm font-bold text-rose-800">Credit / Pending</p>
+                    <p id="pay-credit-count" class="text-[11px] text-rose-700">0 orders (Tap below to settle)</p>
+                  </div>
+                </div>
+                <p id="pay-credit-total" class="font-display font-extrabold text-base text-rose-800">GH₵ 0.00</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 bg-white p-4 rounded-2xl shadow-sm border border-pink-100">
+            <h3 class="font-display font-bold text-sm text-slate-800 uppercase tracking-wider mb-3">Sales by Flavor & Packaging</h3>
+            <div id="flavor-ranking-list" class="space-y-2.5 max-h-64 overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-pink-100">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-display font-bold text-base text-slate-900">Recent Transactions</h3>
+            <span id="tx-history-count" class="text-xs font-semibold text-slate-500">0 records</span>
+          </div>
+          <div id="transactions-list" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: STOCK & PRICE MANAGER -->
+      <section id="tab-inventory" class="tab-section hidden space-y-4">
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-pink-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 class="font-display font-bold text-lg text-slate-900">Inventory & Pricing Manager</h2>
+            <p class="text-xs text-slate-500">Update bottle counts after production batches or adjust GH₵ unit prices.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="openAddProductModal()" class="px-3.5 py-2 rounded-xl bg-berry-600 hover:bg-berry-700 text-white text-xs font-bold shadow-sm transition cursor-pointer">
+              + Add New Flavor / Size
+            </button>
+            <button onclick="openResetModal()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer">
+              Reset / Demo Data
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="bg-white p-3 rounded-2xl border border-pink-100 text-center">
+            <p class="text-[11px] font-semibold text-slate-500 uppercase">Total Stock</p>
+            <p id="inv-total-bottles" class="font-display font-extrabold text-lg sm:text-xl text-botanical-600 mt-0.5">0</p>
+          </div>
+          <div class="bg-white p-3 rounded-2xl border border-pink-100 text-center">
+            <p class="text-[11px] font-semibold text-slate-500 uppercase">Stock Value</p>
+            <p id="inv-total-value" class="font-display font-extrabold text-lg sm:text-xl text-berry-600 mt-0.5">GH₵ 0</p>
+          </div>
+          <div class="bg-white p-3 rounded-2xl border border-pink-100 text-center">
+            <p class="text-[11px] font-semibold text-slate-500 uppercase">Low Stock (&le;5)</p>
+            <p id="inv-low-count" class="font-display font-extrabold text-lg sm:text-xl text-amber-600 mt-0.5">0</p>
+          </div>
+        </div>
+
+        <div id="inventory-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </section>
+
+      <!-- TAB 5: PRODUCTION & EXPENSES -->
+      <section id="tab-expenses" class="tab-section hidden space-y-4">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <div class="lg:col-span-5 bg-white p-4 rounded-2xl shadow-sm border border-pink-100 space-y-3">
+            <h2 class="font-display font-bold text-base text-slate-900">Log Production / Operating Expense</h2>
+            <p class="text-xs text-slate-500">Track ingredients, bottles, labels, and ice to calculate true net profit.</p>
+
+            <form id="expense-form" onsubmit="addExpense(event)" class="space-y-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Expense Category</label>
+                <select id="exp-category" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-berry-600">
+                  <option value="Fresh Fruits (Pineapple, Mango, Watermelon)">🍍 Fresh Fruits (Pineapple, Mango, Watermelon)</option>
+                  <option value="Sobolo Leaves, Ginger & Spices">🌺 Sobolo Leaves, Ginger & Spices</option>
+                  <option value="Bottles, Pouches & Caps">🧴 Bottles, Pouches & Caps</option>
+                  <option value="Sticker Labels & Packaging">🏷️ Sticker Labels & Packaging</option>
+                  <option value="Ice, Cold Storage & Electricity">❄️ Ice, Cold Storage & Electricity</option>
+                  <option value="Delivery & Transport">🛵 Delivery & Transport</option>
+                  <option value="Other Expense">📦 Other Expense</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Item Description / Note</label>
+                <input type="text" id="exp-note" required placeholder="e.g., 15 Sugar Pineapples + Fresh Ginger" 
+                  class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-berry-600" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Amount Spent (GH₵)</label>
+                <input type="number" id="exp-amount" step="0.01" min="0.1" required placeholder="0.00" 
+                  class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-berry-600 font-bold" />
+              </div>
+
+              <button type="submit" class="w-full py-3 rounded-xl bg-berry-600 hover:bg-berry-700 text-white font-bold text-sm shadow-sm transition cursor-pointer">
+                + Record Expense
+              </button>
+            </form>
+          </div>
+
+          <div class="lg:col-span-7 space-y-3">
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-pink-100 grid grid-cols-3 gap-2 text-center">
+              <div>
+                <p class="text-[11px] font-semibold text-slate-500 uppercase">Today's Sales</p>
+                <p id="exp-today-rev" class="font-display font-extrabold text-base sm:text-lg text-botanical-600">GH₵ 0.00</p>
+              </div>
+              <div>
+                <p class="text-[11px] font-semibold text-slate-500 uppercase">Today's Expenses</p>
+                <p id="exp-today-cost" class="font-display font-extrabold text-base sm:text-lg text-rose-600">GH₵ 0.00</p>
+              </div>
+              <div>
+                <p class="text-[11px] font-semibold text-slate-500 uppercase">Today's Net Profit</p>
+                <p id="exp-today-net" class="font-display font-extrabold text-base sm:text-lg text-slate-900">GH₵ 0.00</p>
+              </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-pink-100">
+              <h3 class="font-display font-bold text-sm text-slate-800 uppercase tracking-wider mb-3">Logged Expenses</h3>
+              <div id="expenses-list" class="space-y-2 max-h-96 overflow-y-auto pr-1"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- MOBILE BOTTOM NAV (5 TABS) -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-pink-100 shadow-[0_-4px_15px_rgba(0,0,0,0.05)] z-30">
+      <div class="grid grid-cols-5 h-16" id="mobile-nav">
+        <button data-tab="pos" class="mob-nav-btn active flex flex-col items-center justify-center gap-0.5 text-berry-600 font-bold text-[10px]">
+          <span class="text-base">🛒</span>
+          <span>POS</span>
+        </button>
+        <button data-tab="bulk" class="mob-nav-btn relative flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium text-[10px]">
+          <span class="text-base">📅</span>
+          <span>Bulk</span>
+          <span id="bulk-badge-mobile" class="hidden absolute top-1 right-2 bg-berry-600 text-white text-[9px] font-bold px-1.5 py-0.2 rounded-full">0</span>
+        </button>
+        <button data-tab="dashboard" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium text-[10px]">
+          <span class="text-base">📊</span>
+          <span>Dashboard</span>
+        </button>
+        <button data-tab="inventory" class="mob-nav-btn relative flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium text-[10px]">
+          <span class="text-base">📦</span>
+          <span>Stock</span>
+          <span id="low-stock-badge-mobile" class="hidden absolute top-1 right-2 bg-amber-500 text-white text-[9px] font-bold px-1.5 py-0.2 rounded-full">0</span>
+        </button>
+        <button data-tab="expenses" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium text-[10px]">
+          <span class="text-base">🧾</span>
+          <span>Expenses</span>
+        </button>
       </div>
-    </section>
+    </nav>
+  </div>
 
-  </main>
+  <!-- ========================================================= -->
+  <!-- DEDICATED CLIENT BULK ORDER PORTAL (#order MODE)          -->
+  <!-- ========================================================= -->
+  <div id="client-bulk-portal" class="hidden min-h-screen bg-berry-50 pb-12">
+    <header class="bg-gradient-to-r from-[#880E4F] via-[#D81B60] to-[#AD1457] text-white shadow-lg">
+      <div class="max-w-3xl mx-auto px-4 py-4 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-white/95 p-1.5 shadow-md flex items-center justify-center shrink-0">
+            <svg viewBox="0 0 48 48" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M27 14L33 6L37 8" stroke="#2E7D32" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M13 18H35L32 41C31.8 42.7 30.4 44 28.7 44H19.3C17.6 44 16.2 42.7 16 41L13 18Z" fill="#F59E0B" stroke="#2E7D32" stroke-width="2.5"/>
+              <path d="M11 18C11 14.5 16.8 12 24 12C31.2 12 37 14.5 37 18H11Z" fill="#FFF8FA" stroke="#2E7D32" stroke-width="2.5"/>
+              <path d="M24 10C24 10 20 5 15 7C17 11 22 11 24 10Z" fill="#2E7D32"/>
+              <path d="M25 10C25 10 29 4 34 6C32 10 27 11 25 10Z" fill="#D81B60"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="font-display font-extrabold text-base sm:text-lg leading-tight">Spotlight Natural Juice</h1>
+            <p class="text-xs text-pink-100">Bulk & Event Pre-Order Portal • Tema Community 22</p>
+          </div>
+        </div>
+        <a href="tel:0597282339" class="bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded-xl text-xs font-bold border border-white/25 shrink-0">
+          📞 0597282339
+        </a>
+      </div>
+    </header>
 
-  <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-pink-100 shadow-[0_-4px_15px_rgba(0,0,0,0.05)] z-30">
-    <div class="grid grid-cols-4 h-16" id="mobile-nav">
-      <button data-tab="pos" class="mob-nav-btn active flex flex-col items-center justify-center gap-0.5 text-berry-600 font-bold text-[11px]">
-        <span class="text-lg">🛒</span>
-        <span>POS Sale</span>
-      </button>
-      <button data-tab="dashboard" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium text-[11px]">
-        <span class="text-lg">📊</span>
-        <span>Dashboard</span>
-      </button>
-      <button data-tab="inventory" class="mob-nav-btn relative flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium text-[11px]">
-        <span class="text-lg">📦</span>
-        <span>Stock/Price</span>
-        <span id="low-stock-badge-mobile" class="hidden absolute top-1.5 right-4 bg-amber-500 text-white text-[9px] font-bold px-1.5 py-0.2 rounded-full">0</span>
-      </button>
-      <button data-tab="expenses" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium text-[11px]">
-        <span class="text-lg">🧾</span>
-        <span>Expenses</span>
-      </button>
+    <main class="max-w-3xl mx-auto px-3 sm:px-4 pt-4 space-y-4">
+      <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 flex items-start gap-3">
+        <span class="text-xl mt-0.5">⏳</span>
+        <div class="text-xs text-amber-900 leading-relaxed">
+          <p class="font-bold text-sm">Freshly Pressed to Order — 5 Days Advance Notice</p>
+          <p>Select your flavors and quantities below (e.g., 10, 20, 50+ bottles for parties, offices, or resale). Earliest delivery/pickup date is <strong id="client-min-date-label">5 days from today</strong>.</p>
+        </div>
+      </div>
+
+      <!-- STEP 1: CHOOSE DRINKS & QUANTITIES -->
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-pink-100 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-display font-bold text-base text-slate-900">1. Choose Your Drinks & Quantities</h2>
+          <span class="text-[11px] font-semibold text-berry-600 bg-berry-50 px-2.5 py-1 rounded-full">350ML Bottles / Pouches</span>
+        </div>
+        <div id="client-drink-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+      </div>
+
+      <!-- STEP 2: DELIVERY DATE & CLIENT DETAILS -->
+      <form id="client-bulk-form" onsubmit="submitClientBulkOrder(event)" class="bg-white p-4 rounded-2xl shadow-sm border border-pink-100 space-y-3.5">
+        <h2 class="font-display font-bold text-base text-slate-900">2. Schedule Date & Your Contact Info</h2>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Your Name / Event / Business *</label>
+            <input type="text" id="client-name" required placeholder="e.g., Akosua Mensah / Wedding"
+              class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-berry-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">WhatsApp / Phone Number *</label>
+            <input type="tel" id="client-phone" required placeholder="e.g., 024XXXXXXX"
+              class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-berry-600" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Date Needed (Min. 5 Days Ahead) *</label>
+            <input type="date" id="client-needed-date" required
+              class="w-full px-3 py-2.5 text-sm font-bold text-berry-700 bg-berry-50 border border-pink-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-berry-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Pickup or Delivery Location *</label>
+            <input type="text" id="client-location" required placeholder="e.g., Pickup at Comm. 22 / Deliver to Tema Comm. 11"
+              class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-berry-600" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Special Instructions (Optional)</label>
+          <input type="text" id="client-notes" placeholder="e.g., Chilled upon delivery, custom event stickers..."
+            class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-berry-600" />
+        </div>
+
+        <div class="bg-berry-50 rounded-2xl p-4 border border-pink-200 flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold text-slate-600">Selected Bulk Total (<span id="client-total-units" class="font-bold text-slate-900">0</span> bottles)</p>
+            <p id="client-total-price" class="font-display font-extrabold text-2xl text-berry-600">GH₵ 0.00</p>
+          </div>
+          <button type="submit" id="client-submit-btn" class="py-3.5 px-5 rounded-2xl bg-gradient-to-r from-[#2E7D32] to-[#1B5E20] hover:opacity-95 text-white font-display font-bold text-sm shadow-md cursor-pointer">
+            ✅ Place Bulk Order
+          </button>
+        </div>
+      </form>
+
+      <!-- CONFIRMATION CARD AFTER SUBMISSION -->
+      <div id="client-confirmation-card" class="hidden bg-white p-5 rounded-3xl shadow-md border-2 border-botanical-600 text-center space-y-3 animate-pop">
+        <div class="w-14 h-14 rounded-full bg-botanical-50 text-botanical-700 flex items-center justify-center text-3xl mx-auto">🎉</div>
+        <h3 class="font-display font-extrabold text-lg text-slate-900">Bulk Order Sent to Spotlight Natural Juice!</h3>
+        <p id="client-confirm-summary" class="text-xs text-slate-600 leading-relaxed"></p>
+        <div class="pt-2 flex flex-col sm:flex-row gap-2 justify-center">
+          <button type="button" id="client-wa-confirm-btn" class="py-3 px-5 rounded-xl bg-[#25D366] hover:bg-[#1EBE5D] text-white font-bold text-xs shadow-sm cursor-pointer">
+            📲 Also Confirm on WhatsApp (0597282339)
+          </button>
+          <button type="button" onclick="resetClientBulkForm()" class="py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer">
+            + Place Another Order
+          </button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODALS                                                    -->
+  <!-- ========================================================= -->
+
+  <!-- BULK ORDER QR CODE & SHAREABLE LINK MODAL -->
+  <div id="bulk-qr-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl animate-pop space-y-4 my-auto text-center">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 text-left">
+        <div>
+          <h3 class="font-display font-extrabold text-lg text-slate-900">Client Bulk Order QR & Link</h3>
+          <p class="text-xs text-slate-500">Clients scan or tap link to pre-order 5+ days ahead</p>
+        </div>
+        <button onclick="closeModal('bulk-qr-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold cursor-pointer">✕</button>
+      </div>
+
+      <div class="bg-gradient-to-b from-berry-50 to-white p-4 rounded-2xl border border-pink-200 space-y-2.5">
+        <p class="font-display font-extrabold text-sm text-berry-900">🍹 SPOTLIGHT NATURAL JUICE</p>
+        <p class="text-[11px] font-semibold text-slate-600">Scan to Order in Bulk (5 Days Advance Notice)</p>
+        <div id="qr-code-target" class="bg-white p-3 rounded-2xl inline-block shadow-sm border border-pink-100"></div>
+        <p class="text-[10px] text-slate-500">Tema Community 22 • 📞 0597282339</p>
+      </div>
+
+      <div class="text-left">
+        <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Dedicated Client Order Link</label>
+        <input type="text" id="bulk-order-share-url" readonly
+          class="w-full px-3 py-2 text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl text-slate-700" />
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="copyBulkOrderLink()" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs cursor-pointer">
+          📋 Copy Link
+        </button>
+        <button onclick="shareBulkOrderLinkWhatsApp()" class="py-2.5 px-3 rounded-xl bg-[#25D366] hover:bg-[#1EBE5D] text-white font-bold text-xs cursor-pointer">
+          📲 Share on WhatsApp
+        </button>
+        <button onclick="downloadBulkQrPng()" class="py-2.5 px-3 rounded-xl bg-berry-50 hover:bg-berry-100 text-berry-700 font-bold text-xs cursor-pointer">
+          ⬇️ Save QR Image
+        </button>
+        <button onclick="previewClientPortal()" class="py-2.5 px-3 rounded-xl bg-botanical-50 hover:bg-botanical-100 text-botanical-700 font-bold text-xs cursor-pointer">
+          👁️ Preview Client Screen
+        </button>
+      </div>
     </div>
-  </nav>
+  </div>
 
-  <!-- MODALS -->
+  <!-- DAILY REPORT MODAL -->
   <div id="report-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-lg w-full p-5 shadow-2xl animate-pop space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -485,6 +696,7 @@
     </div>
   </div>
 
+  <!-- ADD PRODUCT MODAL -->
   <div id="add-product-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl animate-pop space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -522,6 +734,7 @@
     </div>
   </div>
 
+  <!-- RESTOCK MODAL -->
   <div id="restock-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl animate-pop space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -542,6 +755,7 @@
     </div>
   </div>
 
+  <!-- RESET MODAL -->
   <div id="reset-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl animate-pop space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -562,6 +776,7 @@
     </div>
   </div>
 
+  <!-- CLOUD SYNC MODAL -->
   <div id="cloud-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4 overflow-y-auto">
     <div class="bg-white rounded-3xl max-w-lg w-full p-5 shadow-2xl animate-pop space-y-4 my-auto">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -569,7 +784,7 @@
           <div class="w-9 h-9 rounded-2xl bg-botanical-50 text-botanical-700 flex items-center justify-center text-lg">☁️</div>
           <div>
             <h3 class="font-display font-extrabold text-base sm:text-lg text-slate-900">JSONBin Live Cloud Sync</h3>
-            <p class="text-[11px] text-slate-500">Sync sales & stock live between Ghana & Bahrain</p>
+            <p class="text-[11px] text-slate-500">Sync sales, stock & bulk orders live between Ghana & Bahrain</p>
           </div>
         </div>
         <button onclick="closeModal('cloud-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold cursor-pointer">✕</button>
@@ -586,7 +801,7 @@
       <div class="space-y-3">
         <div>
           <div class="flex items-center justify-between mb-1">
-            <label class="text-xs font-bold text-slate-700">JSONBin API Key (X-Master-Key or X-Access-Key)</label>
+            <label class="text-xs font-bold text-slate-700">JSONBin API Key (X-Master-Key)</label>
             <a href="https://jsonbin.io/app/app/api-keys" target="_blank" rel="noopener" class="text-[11px] font-semibold text-berry-600 hover:underline">Get Free Key ↗</a>
           </div>
           <input type="password" id="cloud-api-key" placeholder="$2a$10$..." 
@@ -595,7 +810,7 @@
 
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Bin ID (Auto-filled when creating a new bin)</label>
-          <input type="text" id="cloud-bin-id" placeholder="e.g., 6745a9b2e41b4d34e459..." 
+          <input type="text" id="cloud-bin-id" placeholder="e.g., 6b086928f735607f31b61033" 
             class="w-full px-3 py-2 text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-berry-600" />
         </div>
 
@@ -612,7 +827,7 @@
       <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
         <div>
           <p class="text-xs font-bold text-slate-800">📡 Live Monitor Auto-Refresh (20s)</p>
-          <p class="text-[11px] text-slate-500">Automatically pull new sales every 20 seconds while open</p>
+          <p class="text-[11px] text-slate-500">Automatically pull new sales & bulk orders every 20s</p>
         </div>
         <label class="relative inline-flex items-center cursor-pointer shrink-0">
           <input type="checkbox" id="cloud-auto-poll-toggle" onchange="toggleAutoPoll(this.checked)" class="sr-only peer">
@@ -653,11 +868,13 @@
       PRODUCTS: 'snj_products_v1',
       SALES: 'snj_sales_v1',
       EXPENSES: 'snj_expenses_v1',
+      BULK_ORDERS: 'snj_bulk_orders_v1',
       LAST_UPDATED: 'snj_last_updated_v1',
       CLOUD_CONFIG: 'snj_cloud_config_v1'
     };
 
     const JSONBIN_BASE_URL = 'https://api.jsonbin.io/v3/b';
+    const BUSINESS_WHATSAPP = '233597282339';
 
     const DEFAULT_CLOUD_CONFIG = {
       apiKey: '$2a$10$EQueRDn8UeTLOAxC80QQXO0jpKomw6CVVJNKNvtXamS13ZQqaClpe',
@@ -683,10 +900,13 @@
     let products = [];
     let sales = [];
     let expenses = [];
+    let bulkOrders = [];
     let cart = [];
+    let clientBulkQuantities = {};
     let selectedPaymentMethod = 'Cash';
     let posCategoryFilter = 'All';
     let dashboardPeriod = 'today';
+    let isClientOrderMode = false;
 
     let cloudConfig = { ...DEFAULT_CLOUD_CONFIG };
     let localLastUpdated = null;
@@ -694,8 +914,21 @@
     let autoPollTimer = null;
 
     window.addEventListener('DOMContentLoaded', async () => {
+      detectRouteMode();
       checkMagicHashConfig();
       loadFromStorage();
+
+      if (isClientOrderMode) {
+        document.getElementById('admin-app-shell').classList.add('hidden');
+        document.getElementById('client-bulk-portal').classList.remove('hidden');
+        initClientBulkPortal();
+        if (isCloudConfigured()) {
+          await pullFromCloud(false);
+          renderClientDrinkList();
+        }
+        return;
+      }
+
       updateHeaderDate();
       setupEventListeners();
       updateCloudStatusUI('idle');
@@ -709,12 +942,19 @@
       }
     });
 
+    function detectRouteMode() {
+      const hash = window.location.hash.toLowerCase();
+      const search = window.location.search.toLowerCase();
+      isClientOrderMode = hash.startsWith('#order') || search.includes('order=1');
+    }
+
     function checkMagicHashConfig() {
       try {
         const hash = window.location.hash;
         if (!hash || !hash.includes('bin=') || !hash.includes('key=')) return;
 
-        const params = new URLSearchParams(hash.replace(/^#/, ''));
+        const cleanHash = hash.replace(/^#order\??/, '').replace(/^#/, '');
+        const params = new URLSearchParams(cleanHash);
         const binId = params.get('bin')?.trim();
         const apiKey = decodeURIComponent(params.get('key') || '').trim();
 
@@ -728,8 +968,10 @@
             lastSyncedAt: null
           };
           localStorage.setItem(STORAGE_KEYS.CLOUD_CONFIG, JSON.stringify(updatedConfig));
-          history.replaceState(null, '', window.location.pathname + window.location.search);
-          setTimeout(() => showToast('☁️ Cloud Sync auto-configured from magic link!', 'success'), 400);
+          if (!isClientOrderMode) {
+            history.replaceState(null, '', window.location.pathname + window.location.search);
+            setTimeout(() => showToast('☁️ Cloud Sync auto-configured from magic link!', 'success'), 400);
+          }
         }
       } catch (err) {
         console.error('Magic link parse error:', err);
@@ -741,12 +983,14 @@
         const savedProducts = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
         const savedSales = localStorage.getItem(STORAGE_KEYS.SALES);
         const savedExpenses = localStorage.getItem(STORAGE_KEYS.EXPENSES);
+        const savedBulk = localStorage.getItem(STORAGE_KEYS.BULK_ORDERS);
         const savedTimestamp = localStorage.getItem(STORAGE_KEYS.LAST_UPDATED);
         const savedCloud = localStorage.getItem(STORAGE_KEYS.CLOUD_CONFIG);
 
         products = savedProducts ? JSON.parse(savedProducts) : JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
         sales = savedSales ? JSON.parse(savedSales) : [];
         expenses = savedExpenses ? JSON.parse(savedExpenses) : [];
+        bulkOrders = savedBulk ? JSON.parse(savedBulk) : [];
         localLastUpdated = savedTimestamp || null;
 
         if (savedCloud) {
@@ -804,10 +1048,19 @@
       }
     }
 
+    function saveBulkOrders(sync = true) {
+      localStorage.setItem(STORAGE_KEYS.BULK_ORDERS, JSON.stringify(bulkOrders));
+      if (sync) {
+        touchLocalTimestamp();
+        pushToCloud();
+      }
+    }
+
     function saveAllLocalAndSync() {
       localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(products));
       localStorage.setItem(STORAGE_KEYS.SALES, JSON.stringify(sales));
       localStorage.setItem(STORAGE_KEYS.EXPENSES, JSON.stringify(expenses));
+      localStorage.setItem(STORAGE_KEYS.BULK_ORDERS, JSON.stringify(bulkOrders));
       touchLocalTimestamp();
       pushToCloud();
     }
@@ -870,7 +1123,8 @@
         lastUpdated: localLastUpdated || new Date().toISOString(),
         products,
         sales,
-        expenses
+        expenses,
+        bulkOrders
       };
     }
 
@@ -902,6 +1156,18 @@
         (a, b) => new Date(b.timestamp) - new Date(a.timestamp)
       );
 
+      const remoteBulk = Array.isArray(remoteRecord.bulkOrders) ? remoteRecord.bulkOrders : [];
+      const bulkMap = new Map();
+      remoteBulk.forEach(b => bulkMap.set(b.id, b));
+      bulkOrders.forEach(b => {
+        if (!bulkMap.has(b.id) || localUpdated > remoteUpdated) {
+          bulkMap.set(b.id, b);
+        }
+      });
+      const mergedBulk = Array.from(bulkMap.values()).sort(
+        (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+      );
+
       let mergedProducts = products;
       if (Array.isArray(remoteRecord.products) && remoteRecord.products.length > 0) {
         if (remoteUpdated >= localUpdated || !localLastUpdated) {
@@ -912,11 +1178,13 @@
       products = mergedProducts;
       sales = mergedSales;
       expenses = mergedExpenses;
+      bulkOrders = mergedBulk;
       localLastUpdated = remoteRecord.lastUpdated || new Date().toISOString();
 
       localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(products));
       localStorage.setItem(STORAGE_KEYS.SALES, JSON.stringify(sales));
       localStorage.setItem(STORAGE_KEYS.EXPENSES, JSON.stringify(expenses));
+      localStorage.setItem(STORAGE_KEYS.BULK_ORDERS, JSON.stringify(bulkOrders));
       localStorage.setItem(STORAGE_KEYS.LAST_UPDATED, localLastUpdated);
 
       return true;
@@ -989,9 +1257,11 @@
           updateCloudStatusUI('synced', 'Cloud Synced');
         }
 
-        renderAll();
-        refreshCloudModalUI();
-        if (showFeedback) showToast('☁️ Latest sales & stock pulled from cloud!', 'success');
+        if (!isClientOrderMode) {
+          renderAll();
+          refreshCloudModalUI();
+        }
+        if (showFeedback) showToast('☁️ Latest sales, stock & bulk orders synced!', 'success');
         return true;
       } catch (err) {
         console.warn('Cloud pull failed:', err);
@@ -1053,7 +1323,7 @@
         document.getElementById('cloud-bin-id').value = newBinId;
         updateCloudStatusUI('synced', 'Cloud Synced');
         refreshCloudModalUI();
-        showToast('🎉 Cloud Bin created & connected! Share the magic link with Matilda.', 'success');
+        showToast('🎉 Cloud Bin created & connected!', 'success');
       } catch (err) {
         console.error('Create bin failed:', err);
         showToast(`Failed to create bin: ${err.message}`, 'error');
@@ -1129,19 +1399,7 @@
 
     function copyMagicSetupLink() {
       if (!isCloudConfigured()) return;
-      const magicUrl = getMagicSetupUrl();
-      const tempInput = document.createElement('input');
-      tempInput.value = magicUrl;
-      document.body.appendChild(tempInput);
-      tempInput.select();
-      tempInput.setSelectionRange(0, 99999);
-      try {
-        document.execCommand('copy');
-        showToast('📋 Magic setup link copied! Paste in WhatsApp.', 'success');
-      } catch (e) {
-        showToast('Could not copy link automatically.', 'error');
-      }
-      document.body.removeChild(tempInput);
+      copyTextToClipboard(getMagicSetupUrl(), '📋 Magic setup link copied! Paste in WhatsApp.');
     }
 
     function sendMagicLinkWhatsApp() {
@@ -1185,6 +1443,400 @@
         timeEl.textContent = 'Local Only';
         magicSection.classList.add('hidden');
       }
+    }
+
+    // =========================================================
+    // BULK ORDER QR CODE & DEDICATED CLIENT PORTAL FUNCTIONS
+    // =========================================================
+    function getClientBulkOrderUrl() {
+      const baseUrl = window.location.origin + window.location.pathname;
+      if (isCloudConfigured()) {
+        return `${baseUrl}#order?bin=${encodeURIComponent(cloudConfig.binId.trim())}&key=${encodeURIComponent(cloudConfig.apiKey.trim())}`;
+      }
+      return `${baseUrl}#order`;
+    }
+
+    function openBulkQrModal() {
+      const url = getClientBulkOrderUrl();
+      document.getElementById('bulk-order-share-url').value = url;
+
+      const qrContainer = document.getElementById('qr-code-target');
+      qrContainer.innerHTML = '';
+      if (typeof QRCode !== 'undefined') {
+        new QRCode(qrContainer, {
+          text: url,
+          width: 190,
+          height: 190,
+          colorDark: '#880E4F',
+          colorLight: '#FFFFFF',
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      } else {
+        qrContainer.innerHTML = '<p class="text-xs text-slate-500 p-4">QR generator loading...</p>';
+      }
+
+      openModal('bulk-qr-modal');
+    }
+
+    function copyBulkOrderLink() {
+      copyTextToClipboard(getClientBulkOrderUrl(), '📋 Client bulk order link copied!');
+    }
+
+    function shareBulkOrderLinkWhatsApp() {
+      const url = getClientBulkOrderUrl();
+      const msg = encodeURIComponent(
+        '🍹 *SPOTLIGHT NATURAL JUICE — BULK & EVENT PRE-ORDERS*\n' +
+        '📍 Tema Community 22 • 100% Organic • 350ML\n\n' +
+        'Planning a party, wedding, office event, or wholesale restock? Tap the link below to select your flavors, quantities, and delivery date *(minimum 5 days ahead)*:\n\n' +
+        url
+      );
+      window.open(`https://wa.me/?text=${msg}`, '_blank');
+    }
+
+    function downloadBulkQrPng() {
+      const canvas = document.querySelector('#qr-code-target canvas');
+      const img = document.querySelector('#qr-code-target img');
+      const dataUrl = canvas ? canvas.toDataURL('image/png') : (img ? img.src : null);
+      if (!dataUrl) {
+        showToast('QR image not ready yet.', 'error');
+        return;
+      }
+      const link = document.createElement('a');
+      link.href = dataUrl;
+      link.download = 'Spotlight_Natural_Juice_Bulk_Order_QR.png';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast('⬇️ QR Code image saved!', 'success');
+    }
+
+    function previewClientPortal() {
+      window.open(getClientBulkOrderUrl(), '_blank');
+    }
+
+    function getMinBulkDateString() {
+      const d = new Date();
+      d.setDate(d.getDate() + 5);
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function initClientBulkPortal() {
+      const minDateStr = getMinBulkDateString();
+      const dateInput = document.getElementById('client-needed-date');
+      dateInput.min = minDateStr;
+      dateInput.value = minDateStr;
+
+      const niceDate = new Date(minDateStr + 'T00:00:00').toLocaleDateString('en-GH', {
+        weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'
+      });
+      document.getElementById('client-min-date-label').textContent = niceDate;
+
+      renderClientDrinkList();
+      updateClientBulkTotals();
+    }
+
+    function renderClientDrinkList() {
+      const list = document.getElementById('client-drink-list');
+      if (!list) return;
+
+      list.innerHTML = products.map(p => {
+        const qty = clientBulkQuantities[p.id] || 0;
+        return `
+          <div class="p-3 rounded-2xl border ${qty > 0 ? 'border-berry-600 bg-berry-50/40' : 'border-pink-100 bg-slate-50/60'} flex items-center justify-between gap-2">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5">
+                <span class="text-lg">${p.icon || '🧃'}</span>
+                <p class="font-display font-bold text-xs sm:text-sm text-slate-900 truncate">${p.name}</p>
+              </div>
+              <p class="text-[11px] text-slate-500 truncate">${p.ingredients}</p>
+              <p class="text-xs font-extrabold text-berry-600 mt-0.5">${formatGHS(p.price)} / bottle</p>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="adjustClientDrinkQty('${p.id}', -5)" class="px-2 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 text-[11px] font-bold hover:bg-rose-50 cursor-pointer">-5</button>
+              <input type="number" min="0" step="1" value="${qty}"
+                onchange="setClientDrinkQty('${p.id}', this.value)"
+                class="w-12 py-1.5 text-center text-xs font-extrabold bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-berry-600" />
+              <button type="button" onclick="adjustClientDrinkQty('${p.id}', 5)" class="px-2 py-1.5 rounded-lg bg-berry-600 text-white text-[11px] font-bold hover:bg-berry-700 cursor-pointer">+5</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function adjustClientDrinkQty(productId, delta) {
+      const current = clientBulkQuantities[productId] || 0;
+      clientBulkQuantities[productId] = Math.max(0, current + delta);
+      renderClientDrinkList();
+      updateClientBulkTotals();
+    }
+
+    function setClientDrinkQty(productId, rawVal) {
+      const parsed = parseInt(rawVal, 10);
+      clientBulkQuantities[productId] = isNaN(parsed) || parsed < 0 ? 0 : parsed;
+      renderClientDrinkList();
+      updateClientBulkTotals();
+    }
+
+    function updateClientBulkTotals() {
+      let units = 0;
+      let total = 0;
+      products.forEach(p => {
+        const q = clientBulkQuantities[p.id] || 0;
+        if (q > 0) {
+          units += q;
+          total += q * p.price;
+        }
+      });
+      document.getElementById('client-total-units').textContent = units;
+      document.getElementById('client-total-price').textContent = formatGHS(total);
+    }
+
+    async function submitClientBulkOrder(e) {
+      e.preventDefault();
+
+      const items = [];
+      let totalUnits = 0;
+      let totalAmount = 0;
+
+      products.forEach(p => {
+        const qty = clientBulkQuantities[p.id] || 0;
+        if (qty > 0) {
+          const subtotal = qty * p.price;
+          items.push({
+            productId: p.id,
+            name: p.name,
+            qty,
+            unitPrice: p.price,
+            subtotal
+          });
+          totalUnits += qty;
+          totalAmount += subtotal;
+        }
+      });
+
+      if (items.length === 0) {
+        showToast('Please select at least one drink and quantity.', 'error');
+        return;
+      }
+
+      const neededDate = document.getElementById('client-needed-date').value;
+      const minAllowed = getMinBulkDateString();
+      if (!neededDate || neededDate < minAllowed) {
+        showToast('Please choose a date at least 5 days ahead.', 'error');
+        return;
+      }
+
+      const clientName = document.getElementById('client-name').value.trim();
+      const clientPhone = document.getElementById('client-phone').value.trim();
+      const location = document.getElementById('client-location').value.trim();
+      const notes = document.getElementById('client-notes').value.trim();
+
+      const submitBtn = document.getElementById('client-submit-btn');
+      submitBtn.disabled = true;
+      submitBtn.textContent = '⏳ Sending Order...';
+
+      if (isCloudConfigured()) {
+        await pullFromCloud(false);
+      }
+
+      const newOrder = {
+        id: 'BULK-' + Date.now(),
+        createdAt: new Date().toISOString(),
+        neededDate,
+        clientName,
+        clientPhone,
+        location,
+        notes,
+        items,
+        totalUnits,
+        totalAmount,
+        status: 'Pending'
+      };
+
+      bulkOrders.unshift(newOrder);
+      touchLocalTimestamp();
+      localStorage.setItem(STORAGE_KEYS.BULK_ORDERS, JSON.stringify(bulkOrders));
+      if (isCloudConfigured()) {
+        await pushToCloud(true);
+      }
+
+      submitBtn.disabled = false;
+      submitBtn.textContent = '✅ Place Bulk Order';
+
+      const niceDate = new Date(neededDate + 'T00:00:00').toLocaleDateString('en-GH', {
+        weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'
+      });
+
+      document.getElementById('client-bulk-form').classList.add('hidden');
+      const confirmCard = document.getElementById('client-confirmation-card');
+      confirmCard.classList.remove('hidden');
+      document.getElementById('client-confirm-summary').innerHTML =
+        `Thank you, <strong>${clientName}</strong>! Your order for <strong>${totalUnits} bottles (${formatGHS(totalAmount)})</strong> scheduled for <strong>${niceDate}</strong> has been logged.`;
+
+      const waLines = [
+        '🍹 *NEW BULK ORDER — SPOTLIGHT NATURAL JUICE*',
+        `👤 *Client:* ${clientName} (${clientPhone})`,
+        `📅 *Date Needed:* ${niceDate}`,
+        `📍 *Location:* ${location}`,
+        notes ? `📝 *Note:* ${notes}` : null,
+        '--------------------------------',
+        ...items.map(i => `• ${i.qty}× ${i.name} (${formatGHS(i.subtotal)})`),
+        '--------------------------------',
+        `💰 *Estimated Total:* ${formatGHS(totalAmount)} (${totalUnits} units)`
+      ].filter(Boolean).join('\n');
+
+      document.getElementById('client-wa-confirm-btn').onclick = () => {
+        window.open(`https://wa.me/${BUSINESS_WHATSAPP}?text=${encodeURIComponent(waLines)}`, '_blank');
+      };
+
+      showToast('🎉 Bulk order submitted successfully!', 'success');
+    }
+
+    function resetClientBulkForm() {
+      clientBulkQuantities = {};
+      document.getElementById('client-bulk-form').reset();
+      document.getElementById('client-needed-date').value = getMinBulkDateString();
+      document.getElementById('client-confirmation-card').classList.add('hidden');
+      document.getElementById('client-bulk-form').classList.remove('hidden');
+      renderClientDrinkList();
+      updateClientBulkTotals();
+    }
+
+    function renderBulkOrders() {
+      const list = document.getElementById('bulk-orders-list');
+      if (!list) return;
+
+      const pendingOrders = bulkOrders.filter(o => o.status === 'Pending');
+      const pendingBottles = pendingOrders.reduce((sum, o) => sum + o.totalUnits, 0);
+      const pendingValue = pendingOrders.reduce((sum, o) => sum + o.totalAmount, 0);
+
+      document.getElementById('bulk-stat-pending').textContent = pendingOrders.length;
+      document.getElementById('bulk-stat-bottles').textContent = pendingBottles;
+      document.getElementById('bulk-stat-value').textContent = `GH₵ ${pendingValue.toFixed(0)}`;
+
+      const deskBadge = document.getElementById('bulk-badge-desktop');
+      const mobBadge = document.getElementById('bulk-badge-mobile');
+      if (pendingOrders.length > 0) {
+        deskBadge.textContent = pendingOrders.length;
+        deskBadge.classList.remove('hidden');
+        mobBadge.textContent = pendingOrders.length;
+        mobBadge.classList.remove('hidden');
+      } else {
+        deskBadge.classList.add('hidden');
+        mobBadge.classList.add('hidden');
+      }
+
+      if (bulkOrders.length === 0) {
+        list.innerHTML = `
+          <div class="bg-white p-8 rounded-2xl border border-pink-100 text-center text-slate-400 space-y-2">
+            <p class="text-3xl">📅</p>
+            <p class="text-sm font-bold text-slate-700">No bulk pre-orders yet</p>
+            <p class="text-xs">Tap "Show QR Code & Link" above to share your bulk booking screen with clients.</p>
+          </div>
+        `;
+        return;
+      }
+
+      list.innerHTML = bulkOrders.map(ord => {
+        const niceDate = new Date(ord.neededDate + 'T00:00:00').toLocaleDateString('en-GH', {
+          weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'
+        });
+        const itemsText = ord.items.map(i => `${i.qty}× ${i.name}`).join(', ');
+        const isCompleted = ord.status === 'Completed';
+
+        return `
+          <div class="bg-white p-4 rounded-2xl shadow-sm border ${isCompleted ? 'border-slate-200 opacity-75' : 'border-pink-200'} space-y-2.5">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-display font-extrabold text-sm text-slate-900">${ord.clientName}</span>
+                  <span class="text-xs font-semibold text-berry-700">📞 ${ord.clientPhone}</span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isCompleted ? 'bg-botanical-50 text-botanical-700' : 'bg-amber-100 text-amber-800'}">
+                    ${isCompleted ? '✅ Delivered & Logged' : '⏳ Pending Prep'}
+                  </span>
+                </div>
+                <p class="text-xs font-bold text-berry-600 mt-1">📅 Needed: ${niceDate} • 📍 ${ord.location}</p>
+              </div>
+              <div class="text-right">
+                <p class="font-display font-extrabold text-base text-berry-600">${formatGHS(ord.totalAmount)}</p>
+                <p class="text-[11px] text-slate-500">${ord.totalUnits} bottles</p>
+              </div>
+            </div>
+
+            <p class="text-xs text-slate-700 bg-slate-50 p-2.5 rounded-xl border border-slate-100">${itemsText}</p>
+            ${ord.notes ? `<p class="text-[11px] text-slate-500">📝 Note: ${ord.notes}</p>` : ''}
+
+            <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+              ${!isCompleted ? `
+                <button onclick="convertBulkOrderToSale('${ord.id}', 'MoMo')" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold cursor-pointer">
+                  ✅ Mark Delivered (MoMo)
+                </button>
+                <button onclick="convertBulkOrderToSale('${ord.id}', 'Cash')" class="px-3 py-1.5 rounded-xl bg-botanical-600 hover:bg-botanical-700 text-white text-xs font-bold cursor-pointer">
+                  ✅ Mark Delivered (Cash)
+                </button>
+              ` : ''}
+              <button onclick="deleteBulkOrder('${ord.id}')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-600 text-xs font-bold cursor-pointer">
+                🗑️ Delete
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function convertBulkOrderToSale(orderId, method) {
+      const ord = bulkOrders.find(o => o.id === orderId);
+      if (!ord || ord.status === 'Completed') return;
+
+      ord.items.forEach(item => {
+        const prod = products.find(p => p.id === item.productId);
+        if (prod) {
+          prod.stock = Math.max(0, prod.stock - item.qty);
+        }
+      });
+
+      sales.unshift({
+        id: 'SALE-' + Date.now(),
+        timestamp: new Date().toISOString(),
+        items: ord.items,
+        totalUnits: ord.totalUnits,
+        totalAmount: ord.totalAmount,
+        paymentMethod: method,
+        customer: `Bulk Order: ${ord.clientName}`
+      });
+
+      ord.status = 'Completed';
+      saveAllLocalAndSync();
+      showToast(`✅ Bulk order logged as ${method} sale (${formatGHS(ord.totalAmount)})!`, 'success');
+      renderAll();
+    }
+
+    function deleteBulkOrder(orderId) {
+      bulkOrders = bulkOrders.filter(o => o.id !== orderId);
+      saveBulkOrders();
+      showToast('Bulk order removed.', 'info');
+      renderBulkOrders();
+    }
+
+    // =========================================================
+    // STANDARD POS, DASHBOARD, INVENTORY & EXPENSE FUNCTIONS
+    // =========================================================
+    function copyTextToClipboard(text, successMsg) {
+      const tempInput = document.createElement('input');
+      tempInput.value = text;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      tempInput.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        showToast(successMsg, 'success');
+      } catch (e) {
+        showToast('Could not copy automatically.', 'error');
+      }
+      document.body.removeChild(tempInput);
     }
 
     function formatGHS(amount) {
@@ -1294,18 +1946,20 @@
         }
       });
 
+      if (tabName === 'bulk') renderBulkOrders();
       if (tabName === 'dashboard') renderDashboard();
       if (tabName === 'inventory') renderInventory();
       if (tabName === 'expenses') renderExpenses();
     }
 
     function renderAll() {
-      const activeDesk = document.querySelector('#desktop-nav .nav-btn[data-tab="pos"]');
-      if (activeDesk) activeDesk.classList.add('bg-berry-50', 'text-berry-700');
+      const allPill = document.getElementById('pill-cat-all');
+      if (allPill) allPill.textContent = `All (${products.length})`;
 
       renderPOSGrid();
       renderCart();
       updateLowStockBadges();
+      renderBulkOrders();
       renderDashboard();
       renderInventory();
       renderExpenses();
@@ -1915,6 +2569,7 @@
 
       const totalExp = todayExpenses.reduce((sum, e) => sum + e.amount, 0);
       const netProfit = totalRev - totalExp;
+      const pendingBulkCount = bulkOrders.filter(o => o.status === 'Pending').length;
 
       const lines = [
         '🍹 *SPOTLIGHT NATURAL JUICE*',
@@ -1928,6 +2583,7 @@
         `   • Credit/Pending: ${formatGHS(credit)}`,
         `🧾 *Today's Expenses:* ${formatGHS(totalExp)}`,
         `📈 *Net Daily Profit:* ${formatGHS(netProfit)}`,
+        `📅 *Pending Bulk Orders:* ${pendingBulkCount}`,
         '--------------------------------',
         '*FLAVORS SOLD TODAY:*'
       ];
@@ -1958,15 +2614,7 @@
     }
 
     function copyReportText() {
-      const textarea = document.getElementById('whatsapp-report-text');
-      textarea.select();
-      textarea.setSelectionRange(0, 99999);
-      try {
-        document.execCommand('copy');
-        showToast('Daily summary copied to clipboard!', 'success');
-      } catch (err) {
-        showToast('Select the text and copy manually.', 'info');
-      }
+      copyTextToClipboard(document.getElementById('whatsapp-report-text').value, 'Daily summary copied to clipboard!');
     }
 
     function shareToWhatsApp() {
@@ -2060,9 +2708,7 @@
           amount: 65.00
         }
       ];
-      saveProducts();
-      saveSales();
-      saveExpenses();
+      saveAllLocalAndSync();
       closeModal('reset-modal');
       showToast('Sample demo data loaded!', 'success');
       renderAll();
@@ -2072,6 +2718,7 @@
       products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
       sales = [];
       expenses = [];
+      bulkOrders = [];
       cart = [];
       saveAllLocalAndSync();
       closeModal('reset-modal');
